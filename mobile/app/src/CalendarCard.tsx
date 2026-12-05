@@ -138,7 +138,7 @@ export default function CalendarCard({ onDateDoubleClick, onDateSelect, onEditEn
             type="button"
             onClick={() => setMonthOffset((prev) => prev - 1)}
             style={{
-              border: "1px solid rgba(var(--mui-palette-primary-mainChannel) / 0.5)",
+              border: "1px solid var(--mui-palette-primary-main)",
               borderRadius: 4,
               padding: "8px 12px",
               background: "var(--mui-palette-background-paper)",
@@ -156,7 +156,7 @@ export default function CalendarCard({ onDateDoubleClick, onDateSelect, onEditEn
             type="button"
             onClick={() => setMonthOffset((prev) => prev + 1)}
             style={{
-              border: "1px solid rgba(var(--mui-palette-primary-mainChannel) / 0.5)",
+              border: "1px solid var(--mui-palette-primary-main)",
               borderRadius: 4,
               padding: "8px 12px",
               background: "var(--mui-palette-background-paper)",
@@ -225,7 +225,7 @@ export default function CalendarCard({ onDateDoubleClick, onDateSelect, onEditEn
                 }}
                 onDoubleClick={() => onDateDoubleClick?.(iso)}
                 style={{
-                  border: "1px solid var(--mui-palette-divider)",
+                  border: isSelected ? "1px solid var(--mui-palette-primary-main)" : "1px solid var(--mui-palette-outlined-border)",
                   borderRadius: 12,
                   padding: "12px 0",
                   background: isSelected ? "var(--mui-palette-primary-main)" : isToday ? "rgba(var(--mui-palette-primary-mainChannel) / 0.08)" : "var(--mui-palette-background-paper)",

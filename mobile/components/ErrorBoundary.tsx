@@ -86,7 +86,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             style={{
               padding: "10px 20px",
               borderRadius: 8,
-              border: "1px solid rgba(var(--mui-palette-primary-mainChannel) / 0.5)",
+              border: "1px solid var(--mui-palette-primary-main)",
               background: "var(--mui-palette-background-paper)",
               color: "var(--mui-palette-primary-main)",
               fontSize: 14,

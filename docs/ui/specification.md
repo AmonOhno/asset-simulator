@@ -112,7 +112,13 @@ App (desktop/src/App.tsx)
 | 区切り線 / 入力枠 | `divider` / OutlinedInput 枠 | `rgba(0,0,0,.12)` / `rgba(0,0,0,.23)` |
 | 影 | `shadows[1]`（カード・ヘッダー）/ `shadows[3]`（タブバー）/ `shadows[24]`（ダイアログ） | MUI elevation |
 
-`CommonButton` は MUI Button 準拠（primary = contained、secondary = outlined。角丸 4px・fontWeight 500）。
+`CommonButton` は MUI Button 準拠（primary = contained、secondary = outlined。角丸 4px・fontWeight 500）。`sizeVariant` の幅は `Full` 以外は最小幅として扱い、ラベルは折り返さない。
+
+**操作できる要素の見分けやすさ**: 入力欄・区切り線（グレー）とボタンを区別するため、MUI 既定（outlined の枠線は主色 50% 透過）から次の点を強めている。
+- outlined のボタン（`CommonButton` secondary・カレンダーの前月/次月・期間セレクターの ←/→・金額の ± など）は主色の不透明な枠線＋主色の文字
+- カレンダーの日付ボタンは入力欄と同じ濃さの枠線（`rgba(0,0,0,.23)`）
+- 開閉できるカード（`Card` ヘッダーの ▼、`PanelButton` の「内訳を表示 ▼ / 内訳を閉じる ▲」）は主色で開閉の手がかりを出す
+- `theme.css` で全ボタン共通に押下時の暗転（`:active`）とキーボードフォーカスの枠（`:focus-visible`）を当てる
 
 未ログイン時は `LoginScreen`（Supabase Auth UI、Google/GitHub プロバイダ）を表示。
 

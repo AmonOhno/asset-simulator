@@ -222,7 +222,7 @@ export default function TransactionEntryCard({
                       gap: 2,
                       padding: "6px 10px",
                       borderRadius: 8,
-                      border: "1px solid rgba(var(--mui-palette-primary-mainChannel) / 0.5)",
+                      border: "1px solid var(--mui-palette-primary-main)",
                       background: "rgba(var(--mui-palette-primary-mainChannel) / 0.08)",
                       color: "var(--mui-palette-text-primary)",
                       fontSize: 13,
