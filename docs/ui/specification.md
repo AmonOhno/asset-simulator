@@ -100,7 +100,7 @@ App (desktop/src/App.tsx)
 
 #### 配色（テーマトークン）
 
-配色は MUI のデフォルトテーマ（light）に準拠し、`mobile/components/theme.css` に MUI の CSS 変数名（`--mui-*`）で定義する。アプリ（`index.css` で読み込み）と Storybook（`.storybook/preview.ts` で読み込み）で共通。インラインスタイルでは色コードを直書きせず `var(--mui-palette-text-secondary)` のように参照し、半透明色は `rgba(var(--mui-palette-primary-mainChannel) / 0.08)` の形で使う。
+配色は MUI のデフォルトテーマ（light）に準拠し、`mobile/components/theme.css` に MUI の CSS 変数名（`--mui-*`）で定義する。アプリ（`mobile/app/src/App.css` で読み込み。本番の `client/` は `mobile/app/src/main.tsx` を通らず `App` を直接読み込むため、グローバルなスタイルは `main.tsx` 側ではなく `App` が読み込む `App.css` に置く）・`ErrorBoundary`（`App` の読み込み前に表示されうるため自身で読み込み）と Storybook（`.storybook/preview.ts` で読み込み）で共通。インラインスタイルでは色コードを直書きせず `var(--mui-palette-text-secondary)` のように参照し、半透明色は `rgba(var(--mui-palette-primary-mainChannel) / 0.08)` の形で使う。
 
 | 用途 | トークン | 値 |
 |------|---------|----|
@@ -118,7 +118,7 @@ App (desktop/src/App.tsx)
 - outlined のボタン（`CommonButton` secondary・カレンダーの前月/次月・期間セレクターの ←/→・金額の ± など）は主色の不透明な枠線＋主色の文字
 - カレンダーの日付ボタンは入力欄と同じ濃さの枠線（`rgba(0,0,0,.23)`）
 - 開閉できるカード（`Card` ヘッダーの ▼、`PanelButton` の「内訳を表示 ▼ / 内訳を閉じる ▲」）は主色で開閉の手がかりを出す
-- `theme.css` で全ボタン共通に押下時の暗転（`:active`）とキーボードフォーカスの枠（`:focus-visible`）を当てる
+- `App.css` で全ボタン共通に押下時の暗転（`:active`）とキーボードフォーカスの枠（`:focus-visible`）を当てる
 
 未ログイン時は `LoginScreen`（Supabase Auth UI、Google/GitHub プロバイダ）を表示。
 

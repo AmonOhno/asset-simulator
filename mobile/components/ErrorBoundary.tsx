@@ -1,4 +1,5 @@
 import { Component } from "react";
+import "./theme.css";
 import type { ErrorInfo, ReactNode } from "react";
 
 interface ErrorBoundaryProps {

@@ -57,26 +57,3 @@
   --mui-font-family: "Roboto", "Helvetica", "Arial", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Meiryo", sans-serif;
 }
 
-/*
- * 操作できる要素のフィードバック（MUI の ripple / focusVisible 相当）。
- * インラインスタイルでは :active / :focus-visible を書けないため、ここで共通に当てる。
- */
-button:not(:disabled),
-[role="button"] {
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-button:not(:disabled):active,
-[role="button"]:active {
-  filter: brightness(0.92);
-}
-
-button:focus-visible,
-[role="button"]:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: 2px solid var(--mui-palette-primary-main);
-  outline-offset: 2px;
-}
