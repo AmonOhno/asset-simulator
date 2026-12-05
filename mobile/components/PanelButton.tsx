@@ -5,6 +5,8 @@ interface PanelButtonProps {
   value: string | number;
   onClick: () => void;
   subText?: string;
+  /** 指定すると、タップで内訳を開閉できることを示す表示（内訳を表示 ▼ / 内訳を閉じる ▲）を出す */
+  isExpanded?: boolean;
 }
 
 const styles = {
@@ -36,22 +38,33 @@ const styles = {
     color: "var(--mui-palette-text-disabled)",
   } satisfies CSSProperties,
   action: {
-    marginTop: 8,
+    marginTop: 12,
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 4,
+    fontSize: 14,
     color: "var(--mui-palette-primary-main)",
-    fontWeight: 700,
+    fontWeight: 500,
   } satisfies CSSProperties,
 };
 
-export function PanelButton({ title, value, onClick, subText }: PanelButtonProps) {
+export function PanelButton({ title, value, onClick, subText, isExpanded }: PanelButtonProps) {
   return (
     <button
       type="button"
       onClick={onClick}
       style={styles.container}
+      aria-expanded={isExpanded}
     >
       <div style={styles.title}>{title}</div>
       <div style={styles.value}>{value}</div>
       {subText && <div style={styles.subText}>{subText}</div>}
+      {isExpanded != null && (
+        <div style={styles.action}>
+          {isExpanded ? "内訳を閉じる" : "内訳を表示"}
+          <span aria-hidden="true">{isExpanded ? "▲" : "▼"}</span>
+        </div>
+      )}
     </button>
   );
 }

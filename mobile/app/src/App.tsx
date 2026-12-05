@@ -252,6 +252,7 @@ function App() {
                 value={`¥${profit.toLocaleString()}`}
                 subText={`${plStartDate} 〜 ${plEndDate}`}
                 onClick={() => setIsProfitOpen((prev) => !prev)}
+                isExpanded={isProfitOpen}
               />
               {/* サマリーリストは常時マウントし表示のみ切り替える（期間セレクターのマウント時リセットを防ぐ） */}
               <div style={{ display: isProfitOpen ? "block" : "none" }}>
@@ -275,6 +276,7 @@ function App() {
                 value={`¥${netAssets.toLocaleString()}`}
                 subText={`基準日: ${bsAsOfDate}`}
                 onClick={() => setIsNetAssetsOpen((prev) => !prev)}
+                isExpanded={isNetAssetsOpen}
               />
               {isNetAssetsOpen && (
                 <BalanceSheetCard

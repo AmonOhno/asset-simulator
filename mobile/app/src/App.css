@@ -1,3 +1,86 @@
+/*
+ * モバイルアプリ全体のスタイル。
+ * 本番の client/ は mobile/app/src/main.tsx を通らず App を直接読み込むため、
+ * グローバルなスタイルは main.tsx（index.css）ではなく App が読み込むこのファイルに置く。
+ */
+@import "../../components/theme.css";
+/* MUI CssBaseline 相当のベーススタイル */
+:root {
+  color-scheme: light;
+  font-family: var(--mui-font-family);
+  font-size: 16px;
+  line-height: 1.5;
+  letter-spacing: 0.00938em;
+  color: var(--mui-palette-text-primary);
+  background: var(--mui-palette-background-default);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: inherit;
+}
+
+html {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--mui-palette-background-default);
+}
+
+#root {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+h1,
+h2 {
+  font-weight: 500;
+  color: var(--mui-palette-text-primary);
+}
+
+p {
+  margin: 0;
+}
+
+/*
+ * 操作できる要素のフィードバック（MUI の ripple / focusVisible 相当）。
+ * インラインスタイルでは :active / :focus-visible を書けないため、ここで共通に当てる。
+ */
+button:not(:disabled),
+[role="button"] {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:not(:disabled):active,
+[role="button"]:active {
+  filter: brightness(0.92);
+}
+
+button:focus-visible,
+[role="button"]:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--mui-palette-primary-main);
+  outline-offset: 2px;
+}
+
 .text-input::placeholder {
   color: var(--mui-palette-text-disabled);
 }

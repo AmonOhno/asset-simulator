@@ -44,9 +44,10 @@ const styles = {
     color: "var(--mui-palette-text-secondary)",
     margin: 0,
   } satisfies CSSProperties,
+  // 開閉できることが分かるよう、開閉アイコンは主色で表示する
   chevron: {
     fontSize: 12,
-    color: "var(--mui-palette-text-secondary)",
+    color: "var(--mui-palette-primary-main)",
     marginLeft: 8,
     transition: "transform 0.2s ease",
   } satisfies CSSProperties,

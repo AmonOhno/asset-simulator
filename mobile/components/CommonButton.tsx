@@ -45,7 +45,7 @@ const colorStyles: Record<ColorVariant, CSSProperties> = {
   secondary: {
     backgroundColor: "var(--mui-palette-background-paper)",
     color: "var(--mui-palette-primary-main)",
-    border: "1px solid rgba(var(--mui-palette-primary-mainChannel) / 0.5)",
+    border: "1px solid var(--mui-palette-primary-main)",
   },
 };
 
@@ -73,7 +73,11 @@ export function CommonButton({
   const style: CSSProperties = {
     ...baseStyle,
     ...colorStyles[colorVariant],
-    width: sizeWidthMap[sizeVariant],
+    // Full 以外は最小幅として扱い、ラベルが折り返して枠からはみ出さないよう横に伸ばす
+    ...(sizeVariant === "Full" ? { width: "100%" } : { minWidth: sizeWidthMap[sizeVariant] }),
+    padding: "0 12px",
+    whiteSpace: "nowrap",
+    flexShrink: 0,
     height: sizeHeightMap[sizeVariant],
     fontSize: fontSizeMap[fontSize],
   };
