@@ -46,11 +46,11 @@ const styles = {
   select: {
     padding: "0 36px 0 12px",
     borderRadius: 8,
-    border: "1px solid #D1D5DB",
+    border: "1px solid var(--mui-palette-outlined-border)",
     boxSizing: "border-box",
     width: "100%",
-    color: "#333",
-    backgroundColor: "#FFFFFF",
+    color: "var(--mui-palette-text-primary)",
+    backgroundColor: "var(--mui-palette-background-paper)",
     appearance: "none",
     cursor: "pointer",
   } satisfies CSSProperties,
@@ -62,6 +62,7 @@ const styles = {
     pointerEvents: "none",
     width: 16,
     height: 16,
+    color: "var(--mui-palette-text-secondary)",
   } satisfies CSSProperties,
 };
 
@@ -71,7 +72,7 @@ function ChevronDownIcon() {
       style={styles.icon}
       viewBox="0 0 24 24"
       fill="none"
-      stroke="#666"
+      stroke="currentColor"
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"

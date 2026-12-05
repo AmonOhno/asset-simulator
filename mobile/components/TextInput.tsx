@@ -37,13 +37,13 @@ const styles = {
     fontSize: 16,
     padding: "0 12px",
     borderRadius: 8,
-    border: "1px solid #D1D5DB",
+    border: "1px solid var(--mui-palette-outlined-border)",
     boxSizing: "border-box",
-    color: "#333",
-    backgroundColor: "#FFFFFF",
+    color: "var(--mui-palette-text-primary)",
+    backgroundColor: "var(--mui-palette-background-paper)",
   } satisfies CSSProperties,
   placeholder: {
-    color: "#888",
+    color: "var(--mui-palette-text-secondary)",
   } satisfies CSSProperties,
 };
 

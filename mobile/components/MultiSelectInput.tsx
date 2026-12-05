@@ -39,8 +39,8 @@ const styles = {
     gap: 2,
     padding: 4,
     borderRadius: 8,
-    border: "1px solid #D1D5DB",
-    backgroundColor: "#FFFFFF",
+    border: "1px solid var(--mui-palette-outlined-border)",
+    backgroundColor: "var(--mui-palette-background-paper)",
     boxSizing: "border-box",
     width: "100%",
     overflowY: "auto",
@@ -52,18 +52,18 @@ const styles = {
     gap: 8,
     padding: "8px 8px",
     borderRadius: 6,
-    color: "#333",
+    color: "var(--mui-palette-text-primary)",
     cursor: "pointer",
   } satisfies CSSProperties,
   checkbox: {
     width: 18,
     height: 18,
     flexShrink: 0,
-    accentColor: "#4F46E5",
+    accentColor: "var(--mui-palette-primary-main)",
   } satisfies CSSProperties,
   empty: {
     padding: "8px",
-    color: "#6B7280",
+    color: "var(--mui-palette-text-secondary)",
   } satisfies CSSProperties,
 };
 
@@ -103,7 +103,7 @@ export function MultiSelectInput({
         return (
           <label
             key={opt.value}
-            style={{ ...styles.option, backgroundColor: isSelected ? "#EEF2FF" : "transparent" }}
+            style={{ ...styles.option, backgroundColor: isSelected ? "rgba(var(--mui-palette-primary-mainChannel) / 0.08)" : "transparent" }}
           >
             <input
               type="checkbox"

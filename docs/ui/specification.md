@@ -96,6 +96,24 @@ App (desktop/src/App.tsx)
 | `recurring` | 定期取引 | `RecurringTransactionCard` |
 | `accounts` | 勘定科目 | `AccountMasterCard` |
 
+タブバーは MUI の BottomNavigation 準拠の `BottomNavigation`（`mobile/components/BottomNavigation.tsx`）。高さ 56px・Paper 背景・elevation 3、各タブは Material Icons（CalendarMonth / Assessment / Autorenew / ListAlt）＋ラベル。非選択は `text.secondary`、選択中は `primary.main` でラベルを 12px → 14px に拡大。iOS のホームインジケーター分は `safe-area-inset-bottom` で余白を取る。ヘッダーは AppBar（color="inherit"・elevation 1）相当。
+
+#### 配色（テーマトークン）
+
+配色は MUI のデフォルトテーマ（light）に準拠し、`mobile/components/theme.css` に MUI の CSS 変数名（`--mui-*`）で定義する。アプリ（`index.css` で読み込み）と Storybook（`.storybook/preview.ts` で読み込み）で共通。インラインスタイルでは色コードを直書きせず `var(--mui-palette-text-secondary)` のように参照し、半透明色は `rgba(var(--mui-palette-primary-mainChannel) / 0.08)` の形で使う。
+
+| 用途 | トークン | 値 |
+|------|---------|----|
+| 主色（ボタン・選択中・リンク） | `primary.main` / `primary.dark` | `#1976d2` / `#1565c0` |
+| エラー・マイナス金額・目標超過 | `error.main` | `#d32f2f` |
+| プラス金額・達成 | `success.main` | `#2e7d32` |
+| 本文 / 補足 / 無効・プレースホルダー | `text.primary` / `text.secondary` / `text.disabled` | `rgba(0,0,0,.87)` / `.6` / `.38` |
+| 画面背景 / カード | `background.default` / `background.paper` | `#f5f5f5`（MUI 既定の `#fff` ではなく grey[100]）/ `#fff` |
+| 区切り線 / 入力枠 | `divider` / OutlinedInput 枠 | `rgba(0,0,0,.12)` / `rgba(0,0,0,.23)` |
+| 影 | `shadows[1]`（カード・ヘッダー）/ `shadows[3]`（タブバー）/ `shadows[24]`（ダイアログ） | MUI elevation |
+
+`CommonButton` は MUI Button 準拠（primary = contained、secondary = outlined。角丸 4px・fontWeight 500）。
+
 未ログイン時は `LoginScreen`（Supabase Auth UI、Google/GitHub プロバイダ）を表示。
 
 ### 3.2 各カードの責務

@@ -138,10 +138,12 @@ export default function CalendarCard({ onDateDoubleClick, onDateSelect, onEditEn
             type="button"
             onClick={() => setMonthOffset((prev) => prev - 1)}
             style={{
-              border: "1px solid #D1D5DB",
-              borderRadius: 8,
+              border: "1px solid rgba(var(--mui-palette-primary-mainChannel) / 0.5)",
+              borderRadius: 4,
               padding: "8px 12px",
-              background: "#FFFFFF",
+              background: "var(--mui-palette-background-paper)",
+              color: "var(--mui-palette-primary-main)",
+              fontWeight: 500,
               cursor: "pointer",
             }}
           >
@@ -154,10 +156,12 @@ export default function CalendarCard({ onDateDoubleClick, onDateSelect, onEditEn
             type="button"
             onClick={() => setMonthOffset((prev) => prev + 1)}
             style={{
-              border: "1px solid #D1D5DB",
-              borderRadius: 8,
+              border: "1px solid rgba(var(--mui-palette-primary-mainChannel) / 0.5)",
+              borderRadius: 4,
               padding: "8px 12px",
-              background: "#FFFFFF",
+              background: "var(--mui-palette-background-paper)",
+              color: "var(--mui-palette-primary-main)",
+              fontWeight: 500,
               cursor: "pointer",
             }}
           >
@@ -165,7 +169,7 @@ export default function CalendarCard({ onDateDoubleClick, onDateSelect, onEditEn
           </button>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12 }}>
-          <label htmlFor={accountFilterId} style={{ fontSize: 14, color: "#4B5563", whiteSpace: "nowrap" }}>
+          <label htmlFor={accountFilterId} style={{ fontSize: 14, color: "var(--mui-palette-text-secondary)", whiteSpace: "nowrap" }}>
             勘定科目
           </label>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -191,7 +195,7 @@ export default function CalendarCard({ onDateDoubleClick, onDateSelect, onEditEn
           }}
         >
           {getWeekdayLabels().map((label) => (
-            <div key={label} style={{ color: "#6B7280", fontSize: 13, fontWeight: 700 }}>
+            <div key={label} style={{ color: "var(--mui-palette-text-secondary)", fontSize: 13, fontWeight: 700 }}>
               {label}
             </div>
           ))}
@@ -221,11 +225,11 @@ export default function CalendarCard({ onDateDoubleClick, onDateSelect, onEditEn
                 }}
                 onDoubleClick={() => onDateDoubleClick?.(iso)}
                 style={{
-                  border: "1px solid #E5E7EB",
+                  border: "1px solid var(--mui-palette-divider)",
                   borderRadius: 12,
                   padding: "12px 0",
-                  background: isSelected ? "#3B82F6" : isToday ? "#EFF6FF" : "#FFFFFF",
-                  color: isSelected ? "#FFFFFF" : "#111827",
+                  background: isSelected ? "var(--mui-palette-primary-main)" : isToday ? "rgba(var(--mui-palette-primary-mainChannel) / 0.08)" : "var(--mui-palette-background-paper)",
+                  color: isSelected ? "var(--mui-palette-primary-contrastText)" : "var(--mui-palette-text-primary)",
                   cursor: "pointer",
                   position: "relative",
                 }}
@@ -240,7 +244,7 @@ export default function CalendarCard({ onDateDoubleClick, onDateSelect, onEditEn
                       width: 6,
                       height: 6,
                       borderRadius: "50%",
-                      background: isSelected ? "#FFFFFF" : "#3B82F6",
+                      background: isSelected ? "var(--mui-palette-primary-contrastText)" : "var(--mui-palette-primary-main)",
                     }}
                   />
                 )}
@@ -248,9 +252,9 @@ export default function CalendarCard({ onDateDoubleClick, onDateSelect, onEditEn
             );
           })}
         </div>
-        <div style={{ marginTop: 16, fontSize: 14, color: "#4B5563" }}>
+        <div style={{ marginTop: 16, fontSize: 14, color: "var(--mui-palette-text-secondary)" }}>
           {filteredEntries.length === 0 ? (
-            <div style={{ color: "#9CA3AF", fontSize: 13 }}>
+            <div style={{ color: "var(--mui-palette-text-disabled)", fontSize: 13 }}>
               {activeAccountFilter === ALL_ACCOUNTS
                 ? "この日の取引はありません。日付をダブルタップして登録できます。"
                 : "選択中の勘定科目に該当する取引はこの日にありません。"}
@@ -266,13 +270,13 @@ export default function CalendarCard({ onDateDoubleClick, onDateSelect, onEditEn
                     alignItems: "flex-start",
                     gap: 8,
                     padding: "8px 4px",
-                    borderBottom: "1px solid #F3F4F6",
+                    borderBottom: "1px solid var(--mui-palette-divider)",
                   }}
                 >
                   <div style={{ flex: 1, minWidth: 0, width: 0, overflow: "hidden" }}>
                     <div style={{ fontWeight: 600, fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{entry.description}</div>
-                    <div style={{ color: "#6B7280", fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{entry.debitAccountName} → {entry.creditAccountName}</div>
-                    <div style={{ color: "#374151", fontSize: 13 }}>¥{entry.amount.toLocaleString()}</div>
+                    <div style={{ color: "var(--mui-palette-text-secondary)", fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{entry.debitAccountName} → {entry.creditAccountName}</div>
+                    <div style={{ color: "var(--mui-palette-text-secondary)", fontSize: 13 }}>¥{entry.amount.toLocaleString()}</div>
                   </div>
                   <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
                     <CommonButton label="編集" sizeVariant="S" fontSize="S" colorVariant="secondary" onClick={() => onEditEntry?.(entry)} />

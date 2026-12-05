@@ -18,8 +18,8 @@ const containerStyle: React.CSSProperties = {
   alignItems: "center",
   minHeight: "100vh",
   padding: "1rem",
-  background: "#F3F4F6",
-  color: "#111827",
+  background: "var(--mui-palette-background-default)",
+  color: "var(--mui-palette-text-primary)",
   textAlign: "center",
 };
 
@@ -63,7 +63,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         <h1 style={{ fontSize: 20, fontWeight: 700, marginBottom: 8 }}>
           画面の表示中にエラーが発生しました
         </h1>
-        <p style={{ fontSize: 14, color: "#6B7280", marginBottom: 24 }}>
+        <p style={{ fontSize: 14, color: "var(--mui-palette-text-secondary)", marginBottom: 24 }}>
           再読み込みしても直らない場合は、保存データを削除してから再読み込みしてください。
         </p>
         <div style={{ display: "flex", gap: 12, marginBottom: 24 }}>
@@ -73,8 +73,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               padding: "10px 20px",
               borderRadius: 8,
               border: "none",
-              background: "#4F46E5",
-              color: "#FFFFFF",
+              background: "var(--mui-palette-primary-main)",
+              color: "var(--mui-palette-primary-contrastText)",
               fontSize: 14,
               fontWeight: 600,
             }}
@@ -86,9 +86,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             style={{
               padding: "10px 20px",
               borderRadius: 8,
-              border: "1px solid #D1D5DB",
-              background: "#FFFFFF",
-              color: "#374151",
+              border: "1px solid rgba(var(--mui-palette-primary-mainChannel) / 0.5)",
+              background: "var(--mui-palette-background-paper)",
+              color: "var(--mui-palette-primary-main)",
               fontSize: 14,
               fontWeight: 600,
             }}
@@ -101,7 +101,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             maxWidth: "100%",
             overflowX: "auto",
             fontSize: 12,
-            color: "#9CA3AF",
+            color: "var(--mui-palette-text-disabled)",
             whiteSpace: "pre-wrap",
             wordBreak: "break-word",
           }}

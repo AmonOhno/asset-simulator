@@ -29,8 +29,8 @@ const periodLabel: Record<GoalPeriod, string> = {
 };
 
 const periodBadgeStyle: Record<GoalPeriod, { background: string; color: string }> = {
-  day: { background: "#F0FDF4", color: "#15803D" },
-  month: { background: "#EFF6FF", color: "#1D4ED8" },
+  day: { background: "rgba(var(--mui-palette-success-mainChannel) / 0.08)", color: "var(--mui-palette-success-main)" },
+  month: { background: "rgba(var(--mui-palette-primary-mainChannel) / 0.08)", color: "var(--mui-palette-primary-dark)" },
 };
 
 // 目標期間ごとの実績金額 (勘定科目ID -> 実績支出額)
@@ -178,7 +178,7 @@ export function GoalCard({ monthRange, refreshSignal }: GoalCardProps) {
         <CardBodyMain>
           <div style={{ display: "grid", gap: 8 }}>
             {goals.length === 0 && (
-              <div style={{ color: "#6B7280", fontSize: 14 }}>設定された支出目標はありません。</div>
+              <div style={{ color: "var(--mui-palette-text-secondary)", fontSize: 14 }}>設定された支出目標はありません。</div>
             )}
             {goals.map((goal) => {
               const { actual, percent, overBudget, diff } = computeGoalProgress(
@@ -195,7 +195,7 @@ export function GoalCard({ monthRange, refreshSignal }: GoalCardProps) {
                     display: "grid",
                     gap: 6,
                     padding: "10px 12px",
-                    border: "1px solid #E5E7EB",
+                    border: "1px solid var(--mui-palette-divider)",
                     borderRadius: 8,
                   }}
                 >
@@ -243,17 +243,17 @@ export function GoalCard({ monthRange, refreshSignal }: GoalCardProps) {
                     </div>
                   </div>
                   {/* 対象科目が複数の場合、合計の内訳が分かるよう科目名を並べて表示する */}
-                  <div style={{ fontSize: 12, color: "#6B7280" }}>
+                  <div style={{ fontSize: 12, color: "var(--mui-palette-text-secondary)" }}>
                     対象科目（{targetNames.length} 件）: {targetNames.join(" / ")}
                   </div>
-                  <div style={{ fontSize: 12, color: "#6B7280" }}>対象期間: {periodText}</div>
+                  <div style={{ fontSize: 12, color: "var(--mui-palette-text-secondary)" }}>対象期間: {periodText}</div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <div style={{ flex: 1, height: 6, borderRadius: 3, background: "#E5E7EB", overflow: "hidden" }}>
+                    <div style={{ flex: 1, height: 6, borderRadius: 3, background: "var(--mui-palette-divider)", overflow: "hidden" }}>
                       <div
                         style={{
                           width: `${Math.min(percent, 100)}%`,
                           height: "100%",
-                          background: overBudget ? "#EF4444" : "#3B82F6",
+                          background: overBudget ? "var(--mui-palette-error-main)" : "var(--mui-palette-primary-main)",
                         }}
                       />
                     </div>
@@ -261,7 +261,7 @@ export function GoalCard({ monthRange, refreshSignal }: GoalCardProps) {
                       style={{
                         fontSize: 12,
                         fontWeight: 600,
-                        color: overBudget ? "#EF4444" : "#374151",
+                        color: overBudget ? "var(--mui-palette-error-main)" : "var(--mui-palette-text-secondary)",
                         whiteSpace: "nowrap",
                       }}
                     >
@@ -269,10 +269,10 @@ export function GoalCard({ monthRange, refreshSignal }: GoalCardProps) {
                     </div>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 12 }}>
-                    <span style={{ color: "#6B7280" }}>
+                    <span style={{ color: "var(--mui-palette-text-secondary)" }}>
                       実績合計 ¥{actual.toLocaleString()} / 目標 ¥{goal.amount.toLocaleString()}
                     </span>
-                    <span style={{ fontWeight: 600, color: overBudget ? "#EF4444" : "#059669" }}>
+                    <span style={{ fontWeight: 600, color: overBudget ? "var(--mui-palette-error-main)" : "var(--mui-palette-success-main)" }}>
                       {overBudget ? `¥${diff.toLocaleString()} 超過` : `残り ¥${diff.toLocaleString()}`}
                     </span>
                   </div>
@@ -293,7 +293,7 @@ export function GoalCard({ monthRange, refreshSignal }: GoalCardProps) {
               onChange={setName}
               sizeVariant="Full"
             />
-            <div style={{ fontSize: 12, color: "#6B7280", textAlign: "left" }}>
+            <div style={{ fontSize: 12, color: "var(--mui-palette-text-secondary)", textAlign: "left" }}>
               未入力の場合は対象科目名から自動で表示します。
             </div>
           </div>
@@ -308,7 +308,7 @@ export function GoalCard({ monthRange, refreshSignal }: GoalCardProps) {
               sizeVariant="M"
               emptyMessage="費用科目が登録されていません"
             />
-            <div style={{ fontSize: 12, color: "#6B7280", textAlign: "left" }}>
+            <div style={{ fontSize: 12, color: "var(--mui-palette-text-secondary)", textAlign: "left" }}>
               選択した科目の実績を合計して目標と比較します。
             </div>
           </div>
@@ -321,7 +321,7 @@ export function GoalCard({ monthRange, refreshSignal }: GoalCardProps) {
               sizeVariant="S"
             />
           </div>
-          <div style={{ fontSize: 12, color: "#6B7280", textAlign: "left" }}>
+          <div style={{ fontSize: 12, color: "var(--mui-palette-text-secondary)", textAlign: "left" }}>
             {period === "month"
               ? `対象期間: ${monthRange.startDate} 〜 ${monthRange.endDate}（ダッシュボードの月次指定期間と同期）`
               : `対象期間: 当日（${todayLocalString()}）`}

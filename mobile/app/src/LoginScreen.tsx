@@ -13,15 +13,15 @@ export default function LoginScreen() {
         justifyContent: "center",
         alignItems: "center",
         minHeight: "100vh",
-        background: "#F3F4F6",
-        color: "#111827",
+        background: "var(--mui-palette-background-default)",
+        color: "var(--mui-palette-text-primary)",
         padding: "1rem",
       }}
     >
-      <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 8, color: "#4B5563" }}>
+      <h1 style={{ fontSize: 24, fontWeight: 500, marginBottom: 8, color: "var(--mui-palette-text-primary)" }}>
         会計＆資産シミュレーター
       </h1>
-      <p style={{ color: "#6B7280", marginBottom: 32, fontSize: 14 }}>ログインしてください</p>
+      <p style={{ color: "var(--mui-palette-text-secondary)", marginBottom: 32, fontSize: 14 }}>ログインしてください</p>
       <div style={{ width: "100%", maxWidth: 400 }}>
         <Auth
           supabaseClient={client}
@@ -29,7 +29,7 @@ export default function LoginScreen() {
             theme: ThemeSupa,
             variables: {
               default: {
-                colors: { brand: "#3B82F6", brandAccent: "#2563EB" },
+                colors: { brand: "#1976d2", brandAccent: "#1565c0" },
               },
             },
           }}

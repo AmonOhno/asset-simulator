@@ -22,8 +22,8 @@ const container: CSSProperties = {
   width: "100%",
   maxWidth: 358,
   borderRadius: 12,
-  background: "#FFFFFF",
-  boxShadow: "0px 4px 12px rgba(0,0,0,0.08)",
+  background: "var(--mui-palette-background-paper)",
+  boxShadow: "var(--mui-shadows-1)",
   boxSizing: "border-box",
   padding: 20,
   display: "flex",
@@ -107,8 +107,8 @@ export function ProfitLossStatementCard({
               display: "flex",
               justifyContent: "space-between",
               paddingTop: 8,
-              borderTop: "1px solid #D1D5DB",
-              color: profit >= 0 ? "#047857" : "#DC2626",
+              borderTop: "1px solid var(--mui-palette-divider)",
+              color: profit >= 0 ? "var(--mui-palette-success-main)" : "var(--mui-palette-error-main)",
             }}
           >
             <span>当期純利益:</span>

@@ -37,27 +37,29 @@ const fontSizeMap: Record<"S" | "M" | "L", number> = {
 
 const colorStyles: Record<ColorVariant, CSSProperties> = {
   primary: {
-    backgroundColor: "#4F46E5",
-    color: "#FFFFFF",
+    backgroundColor: "var(--mui-palette-primary-main)",
+    color: "var(--mui-palette-primary-contrastText)",
     border: "none",
+    boxShadow: "var(--mui-shadows-2)",
   },
   secondary: {
-    backgroundColor: "#FFFFFF",
-    color: "#4F46E5",
-    border: "1.5px solid #4F46E5",
+    backgroundColor: "var(--mui-palette-background-paper)",
+    color: "var(--mui-palette-primary-main)",
+    border: "1px solid rgba(var(--mui-palette-primary-mainChannel) / 0.5)",
   },
 };
 
+// MUI Button（contained / outlined）準拠: 角丸 4px・fontWeight 500
 const baseStyle: CSSProperties = {
-  fontWeight: 700,
-  borderRadius: 8,
+  fontWeight: 500,
+  borderRadius: 4,
   cursor: "pointer",
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
   gap: 8,
   boxSizing: "border-box",
-  transition: "opacity 0.15s ease",
+  transition: "background-color 250ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 250ms cubic-bezier(0.4, 0, 0.2, 1)",
 };
 
 export function CommonButton({

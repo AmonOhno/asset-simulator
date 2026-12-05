@@ -12,7 +12,7 @@ const styles = {
   overlay: {
     position: "fixed",
     inset: 0,
-    background: "rgba(15, 23, 42, 0.45)",
+    background: "var(--mui-palette-backdrop)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -25,8 +25,8 @@ const styles = {
     maxHeight: "90dvh",
     overflowY: "auto",
     borderRadius: 16,
-    background: "#FFFFFF",
-    boxShadow: "0 20px 48px rgba(15, 23, 42, 0.24)",
+    background: "var(--mui-palette-background-paper)",
+    boxShadow: "var(--mui-shadows-24)",
     boxSizing: "border-box",
   } satisfies CSSProperties,
   header: {
@@ -35,12 +35,12 @@ const styles = {
     alignItems: "center",
     justifyContent: "space-between",
     padding: "16px 20px",
-    borderBottom: "1px solid #E5E7EB",
+    borderBottom: "1px solid var(--mui-palette-divider)",
   } satisfies CSSProperties,
   title: {
     fontSize: 16,
     fontWeight: 700,
-    color: "#111827",
+    color: "var(--mui-palette-text-primary)",
     margin: 0,
   } satisfies CSSProperties,
   close: {
@@ -48,7 +48,7 @@ const styles = {
     background: "transparent",
     fontSize: 22,
     lineHeight: 1,
-    color: "#6B7280",
+    color: "var(--mui-palette-text-secondary)",
     cursor: "pointer",
     padding: 4,
   } satisfies CSSProperties,
