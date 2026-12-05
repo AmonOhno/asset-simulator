@@ -39,11 +39,11 @@ const styles = {
   input: {
     padding: "0 12px",
     borderRadius: 8,
-    border: "1px solid #D1D5DB",
+    border: "1px solid var(--mui-palette-outlined-border)",
     boxSizing: "border-box",
     width: "100%",
-    color: "#333",
-    backgroundColor: "#FFFFFF",
+    color: "var(--mui-palette-text-primary)",
+    backgroundColor: "var(--mui-palette-background-paper)",
   } satisfies CSSProperties,
 };
 
@@ -53,7 +53,7 @@ export function DateInput({ value, onChange, onBlur, readOnly = false, sizeVaria
     width: sizeWidthMap[sizeVariant],
     height: sizeHeightMap[sizeVariant],
     fontSize: fontSizeMap[fontSize],
-    ...(readOnly ? { backgroundColor: "#F3F4F6", color: "#6B7280" } : {}),
+    ...(readOnly ? { backgroundColor: "var(--mui-palette-action-hover)", color: "var(--mui-palette-text-secondary)" } : {}),
   };
 
   return (

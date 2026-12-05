@@ -16,9 +16,9 @@ interface DataGridProps<T> {
 }
 
 const headerColorMap: Record<ColorVariant, CSSProperties> = {
-  blue: { backgroundColor: "#EEF2FF", color: "#4F46E5" },
-  red: { backgroundColor: "#FEF2F2", color: "#DC2626" },
-  gray: { backgroundColor: "#F3F4F6", color: "#374151" },
+  blue: { backgroundColor: "rgba(var(--mui-palette-primary-mainChannel) / 0.08)", color: "var(--mui-palette-primary-main)" },
+  red: { backgroundColor: "rgba(var(--mui-palette-error-mainChannel) / 0.08)", color: "var(--mui-palette-error-main)" },
+  gray: { backgroundColor: "var(--mui-palette-action-selected)", color: "var(--mui-palette-text-secondary)" },
 };
 
 const styles = {
@@ -38,13 +38,13 @@ const styles = {
     fontWeight: 600,
     whiteSpace: "nowrap",
     textAlign: "left",
-    borderBottom: "1px solid #E5E7EB",
+    borderBottom: "1px solid var(--mui-palette-divider)",
   } satisfies CSSProperties,
   td: {
     height: 40,
     padding: "0 8px",
     whiteSpace: "nowrap",
-    borderBottom: "1px solid #F3F4F6",
+    borderBottom: "1px solid var(--mui-palette-divider)",
   } satisfies CSSProperties,
 };
 

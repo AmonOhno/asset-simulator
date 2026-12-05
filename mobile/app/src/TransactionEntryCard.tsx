@@ -208,7 +208,7 @@ export default function TransactionEntryCard({
           />
           {!isEditMode && suggestions.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <div style={{ fontSize: 13, color: "#6B7280", textAlign: "left" }}>よく使う入力</div>
+              <div style={{ fontSize: 13, color: "var(--mui-palette-text-secondary)", textAlign: "left" }}>よく使う入力</div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 {suggestions.map((s) => (
                   <button
@@ -222,9 +222,9 @@ export default function TransactionEntryCard({
                       gap: 2,
                       padding: "6px 10px",
                       borderRadius: 8,
-                      border: "1px solid #BFDBFE",
-                      background: "#EFF6FF",
-                      color: "#1F2937",
+                      border: "1px solid rgba(var(--mui-palette-primary-mainChannel) / 0.5)",
+                      background: "rgba(var(--mui-palette-primary-mainChannel) / 0.08)",
+                      color: "var(--mui-palette-text-primary)",
                       fontSize: 13,
                       cursor: "pointer",
                       textAlign: "left",
@@ -237,8 +237,8 @@ export default function TransactionEntryCard({
                             marginRight: 4,
                             padding: "0 4px",
                             borderRadius: 4,
-                            background: "#2563EB",
-                            color: "#FFFFFF",
+                            background: "var(--mui-palette-primary-main)",
+                            color: "var(--mui-palette-primary-contrastText)",
                             fontSize: 11,
                           }}
                         >
@@ -247,7 +247,7 @@ export default function TransactionEntryCard({
                       )}
                       {s.description} ¥{s.amount.toLocaleString()}
                     </span>
-                    <span style={{ fontSize: 11, color: "#6B7280" }}>
+                    <span style={{ fontSize: 11, color: "var(--mui-palette-text-secondary)" }}>
                       {accountNameById.get(s.debitAccountId) ?? "不明"} / {accountNameById.get(s.creditAccountId) ?? "不明"}
                     </span>
                   </button>

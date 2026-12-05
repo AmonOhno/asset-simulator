@@ -22,16 +22,17 @@ import { CommonButton } from "@mobile-components/CommonButton";
 import { Dialog } from "@mobile-components/Dialog";
 import { PeriodSelector } from "@mobile-components/PeriodSelector";
 import { TextInput } from "@mobile-components/TextInput";
+import { BottomNavigation, MaterialIcon, materialIconPaths, type BottomNavigationItem } from "@mobile-components/BottomNavigation";
 import { computePeriodRange, DEFAULT_PERIOD_SETTINGS, type PeriodPreset, type PeriodSettings } from "@mobile-components/periodSelector.utils";
 import LoginScreen from "./LoginScreen";
 
 type TabId = "transaction" | "pl-bs" | "recurring" | "accounts";
 
-const tabs: { id: TabId; label: string }[] = [
-  { id: "transaction", label: "取引" },
-  { id: "pl-bs", label: "PL/BS" },
-  { id: "recurring", label: "定期取引" },
-  { id: "accounts", label: "勘定科目" },
+const tabs: BottomNavigationItem<TabId>[] = [
+  { value: "transaction", label: "取引", icon: <MaterialIcon path={materialIconPaths.calendarMonth} /> },
+  { value: "pl-bs", label: "PL/BS", icon: <MaterialIcon path={materialIconPaths.assessment} /> },
+  { value: "recurring", label: "定期取引", icon: <MaterialIcon path={materialIconPaths.autorenew} /> },
+  { value: "accounts", label: "勘定科目", icon: <MaterialIcon path={materialIconPaths.listAlt} /> },
 ];
 
 function getDefaultDates() {
@@ -228,8 +229,8 @@ function App() {
                 width: "100%",
                 maxWidth: 358,
                 borderRadius: 12,
-                background: "#FFFFFF",
-                boxShadow: "0px 4px 12px rgba(0,0,0,0.08)",
+                background: "var(--mui-palette-background-paper)",
+                boxShadow: "var(--mui-shadows-1)",
                 boxSizing: "border-box",
                 padding: 20,
               }}
@@ -302,15 +303,16 @@ function App() {
   }
 
   return (
-    <main style={{ display: "flex", flexDirection: "column", height: "100dvh", overflow: "hidden", background: "#F3F4F6", color: "#111827" }}>
-      <header style={{ flexShrink: 0, display: "flex", flexDirection: "column", padding: "10px 20px", borderBottom: "1px solid #E5E7EB", gap: 8 }}>
+    <main style={{ display: "flex", flexDirection: "column", height: "100dvh", overflow: "hidden", background: "var(--mui-palette-background-default)", color: "var(--mui-palette-text-primary)" }}>
+      {/* MUI AppBar（color="inherit"・elevation 1）相当のヘッダー */}
+      <header style={{ flexShrink: 0, display: "flex", flexDirection: "column", padding: "10px 16px", background: "var(--mui-palette-background-paper)", boxShadow: "var(--mui-shadows-1)", position: "relative", zIndex: 1, gap: 8 }}>
         <div style={{ display: "flex", flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-          <h1 style={{ margin: 0, fontSize: 16, color: "#4B5563", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", flex: 1, minWidth: 0 }}>取引管理ダッシュボード</h1>
+          <h1 style={{ margin: 0, fontSize: "1.125rem", fontWeight: 500, letterSpacing: "0.0075em", color: "var(--mui-palette-text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", flex: 1, minWidth: 0 }}>取引管理ダッシュボード</h1>
           <CommonButton label="ログアウト" sizeVariant="M" colorVariant="secondary" onClick={signOut} />
         </div>
         {/* メモはタブ配下ではなくヘッダーに置き、タブを切り替えても表示と入力内容を保つ */}
         <label style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: 12, color: "#6B7280", flexShrink: 0 }}>メモ</span>
+          <span style={{ fontSize: 12, color: "var(--mui-palette-text-secondary)", flexShrink: 0 }}>メモ</span>
           <span style={{ flex: 1, minWidth: 0 }}>
             <TextInput
               placeholder="この端末にのみ保存されます"
@@ -339,17 +341,7 @@ function App() {
           {renderContent()}
         </div>
       </div>
-      <nav style={{ flexShrink: 0, display: "flex", flexDirection: "row", overflowX: "auto", borderTop: "1px solid #E5E7EB", background: "#FFFFFF" }}>
-        {tabs.map((tab) => (
-          <button
-            style={{ padding: "20px 24px", minHeight: 60, border: "none", borderBottom: activeTab === tab.id ? "3px solid #3B82F6" : "3px solid transparent", background: activeTab === tab.id ? "#EFF6FF" : "transparent", color: activeTab === tab.id ? "#1F2937" : "#6B7280", fontSize: 15, fontWeight: activeTab === tab.id ? 600 : 400, whiteSpace: "nowrap", minWidth: "fit-content", cursor: "pointer", transition: "all 0.2s ease" }}
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </nav>
+      <BottomNavigation items={tabs} value={activeTab} onChange={setActiveTab} ariaLabel="画面切り替え" />
       <Dialog
         isOpen={entryDialogDate != null || editingEntry != null}
         onClose={closeEntryDialog}

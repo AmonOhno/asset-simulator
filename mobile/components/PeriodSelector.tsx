@@ -55,16 +55,16 @@ const styles = {
     width: 36,
     height: 32,
     borderRadius: 8,
-    border: "1px solid #D1D5DB",
-    backgroundColor: "#F9FAFB",
-    color: "#374151",
+    border: "1px solid var(--mui-palette-outlined-border)",
+    backgroundColor: "var(--mui-palette-grey-50)",
+    color: "var(--mui-palette-text-secondary)",
     fontSize: 16,
     fontWeight: 700,
     cursor: "pointer",
   } satisfies CSSProperties,
   separator: {
     alignSelf: "center",
-    color: "#6B7280",
+    color: "var(--mui-palette-text-secondary)",
   } satisfies CSSProperties,
 };
 

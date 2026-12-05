@@ -98,7 +98,7 @@ export function AccountMasterCard() {
       <CardBodyMain>
         <div style={{ display: "grid", gap: 8 }}>
           {journalAccounts.length === 0 && (
-            <div style={{ color: "#6B7280", fontSize: 14 }}>登録された勘定科目はありません。</div>
+            <div style={{ color: "var(--mui-palette-text-secondary)", fontSize: 14 }}>登録された勘定科目はありません。</div>
           )}
           {journalAccounts.map((acc) => (
             <div
@@ -109,14 +109,14 @@ export function AccountMasterCard() {
                 alignItems: "center",
                 gap: 12,
                 padding: "10px 12px",
-                border: "1px solid #E5E7EB",
+                border: "1px solid var(--mui-palette-divider)",
                 borderRadius: 8,
                 flexWrap: "wrap",
               }}
             >
               <div style={{ display: "grid", gap: 2 }}>
                 <div style={{ fontWeight: 700, fontSize: 14 }}>{acc.name}</div>
-                <div style={{ fontSize: 12, color: "#6B7280" }}>
+                <div style={{ fontSize: 12, color: "var(--mui-palette-text-secondary)" }}>
                   {categoryLabel[acc.category] ?? acc.category}
                   {acc.includeInSummary === false ? "・サマリー対象外" : ""}
                 </div>
