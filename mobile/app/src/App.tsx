@@ -243,8 +243,6 @@ function App() {
               <BalanceSheetCard appliedAsOfDate={bsAsOfDate} rows={bsRowsForSummary} onApply={(d) => setBsAsOfDate(d)} />
             )}
 
-            {/* 支出目標（月次はダッシュボードの月次指定期間と同期） */}
-            <GoalCard monthRange={goalMonthRange} refreshSignal={entriesVersion} />
           </>
         );
       case "recurring":

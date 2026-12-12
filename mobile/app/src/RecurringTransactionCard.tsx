@@ -43,12 +43,15 @@ export function RecurringTransactionCard() {
   const journalAccounts = useFinancialStore((s) => s.journalAccounts);
   const regularJournalEntries = useFinancialStore((s) => s.regularJournalEntries);
   const addRegularJournalEntry = useFinancialStore((s) => s.addRegularJournalEntry);
+  const updateRegularJournalEntry = useFinancialStore((s) => s.updateRegularJournalEntry);
   const deleteRegularJournalEntry = useFinancialStore((s) => s.deleteRegularJournalEntry);
   const executeRegularJournalEntry = useFinancialStore((s) => s.executeRegularJournalEntry);
   const executeDueRegularJournalEntries = useFinancialStore((s) => s.executeDueRegularJournalEntries);
 
   const { notify, confirm } = useFeedback();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  // 編集中の定期取引。null の場合は新規作成
+  const [editing, setEditing] = useState<RecurringTransaction | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [startDate, setStartDate] = useState(() => todayLocalString());
@@ -60,20 +63,18 @@ export function RecurringTransactionCard() {
   const [amount, setAmount] = useState(0);
   const [busy, setBusy] = useState(false);
 
-  const resetForm = () => {
-    setName("");
-    setDescription("");
-    setStartDate(todayLocalString());
-    setFrequency("monthly");
-    setDateOfMonth(1);
-    setDateOfYear("01-01");
-    setDebitAccountId("");
-    setCreditAccountId("");
-    setAmount(0);
-  };
-
-  const openDialog = () => {
-    resetForm();
+  const openDialog = (item?: RecurringTransaction) => {
+    setEditing(item ?? null);
+    setName(item?.name ?? "");
+    // 摘要が取引名称と同じ場合は未入力扱いにする（保存時に取引名称で補完される）
+    setDescription(item && item.description !== item.name ? item.description ?? "" : "");
+    setStartDate(item?.startDate ?? todayLocalString());
+    setFrequency(item?.frequency ?? "monthly");
+    setDateOfMonth(item?.dateOfMonth ?? 1);
+    setDateOfYear(item?.dateOfYear ?? "01-01");
+    setDebitAccountId(item?.debitAccountId ?? "");
+    setCreditAccountId(item?.creditAccountId ?? "");
+    setAmount(item?.amount ?? 0);
     setIsDialogOpen(true);
   };
 
@@ -93,7 +94,7 @@ export function RecurringTransactionCard() {
     return map;
   }, [journalAccounts]);
 
-  const addRecurring = async () => {
+  const saveRecurring = async () => {
     if (!name) {
       notify("取引名称を入力してください");
       return;
@@ -121,7 +122,7 @@ export function RecurringTransactionCard() {
 
     setBusy(true);
     try {
-      const entry: Omit<RecurringTransaction, "id"> = {
+      const fields = {
         name,
         description: description.trim() || name,
         debitAccountId,
@@ -131,11 +132,15 @@ export function RecurringTransactionCard() {
         startDate,
         dateOfMonth,
         dateOfYear,
-        holidayDivOfMonth: "none",
-        user_id: "",
       };
-      await addRegularJournalEntry(entry);
-      notify("定期取引を登録しました");
+      if (editing) {
+        await updateRegularJournalEntry({ ...editing, ...fields });
+        notify("定期取引を更新しました");
+      } else {
+        const entry: Omit<RecurringTransaction, "id"> = { ...fields, holidayDivOfMonth: "none", user_id: "" };
+        await addRegularJournalEntry(entry);
+        notify("定期取引を登録しました");
+      }
       closeDialog();
     } catch (error) {
       console.error("Failed to add regular journal entry:", error);
@@ -187,6 +192,7 @@ export function RecurringTransactionCard() {
             key={item.id}
             primary={item.name}
             secondary={`${scheduleText(item)} ・ ${accountName[item.debitAccountId] ?? item.debitAccountId} → ${accountName[item.creditAccountId] ?? item.creditAccountId}`}
+            onClick={() => openDialog(item)}
             noDivider={index === regularJournalEntries.length - 1}
             trailing={
               <>
@@ -194,6 +200,7 @@ export function RecurringTransactionCard() {
                 <OverflowMenu
                   label={`${item.name} の操作`}
                   items={[
+                    { label: "編集", onClick: () => openDialog(item) },
                     { label: "今すぐ実行", onClick: () => runOne(item) },
                     { label: "削除", onClick: () => removeOne(item), destructive: true },
                   ]}
@@ -203,9 +210,9 @@ export function RecurringTransactionCard() {
           />
         ))}
       </List>
-      <Fab label="定期取引を追加" onClick={openDialog} />
+      <Fab label="定期取引を追加" onClick={() => openDialog()} />
 
-      <Dialog isOpen={isDialogOpen} onClose={closeDialog} title="定期取引の追加">
+      <Dialog isOpen={isDialogOpen} onClose={closeDialog} title={editing ? "定期取引の編集" : "定期取引の追加"}>
         <div style={{ display: "grid", gap: 20 }}>
           <TextInput label="取引名称" placeholder="例: 家賃" value={name} onChange={setName} sizeVariant="Full" />
           <TextInput label="摘要（未入力時は取引名称）" value={description} onChange={setDescription} sizeVariant="Full" />
@@ -230,7 +237,12 @@ export function RecurringTransactionCard() {
             <SelectInput label="貸方" options={accountOptions} value={creditAccountId} onChange={setCreditAccountId} sizeVariant="Full" />
           </div>
           <NumericInput label="金額" value={amount} unit="円" onBlur={setAmount} sizeVariant="Full" />
-          <CommonButton label={busy ? "登録中..." : "登録"} sizeVariant="Full" disabled={busy} onClick={addRecurring} />
+          <CommonButton
+            label={busy ? (editing ? "更新中..." : "登録中...") : editing ? "更新" : "登録"}
+            sizeVariant="Full"
+            disabled={busy}
+            onClick={saveRecurring}
+          />
         </div>
       </Dialog>
     </>
