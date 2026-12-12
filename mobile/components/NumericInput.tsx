@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from "react";
+import { OutlinedField } from "./OutlinedField";
 
 type SizeVariant = "S" | "M" | "L" | "Full";
 type FontSizeVariant = "S" | "M" | "L";
@@ -12,9 +13,9 @@ const sizeWidthMap: Record<SizeVariant, string> = {
 
 const sizeHeightMap: Record<SizeVariant, string> = {
   S: "32px",
-  M: "44px",
+  M: "48px",
   L: "56px",
-  Full: "44px",
+  Full: "48px",
 };
 
 const fontSizeMap: Record<FontSizeVariant, number> = {
@@ -24,6 +25,8 @@ const fontSizeMap: Record<FontSizeVariant, number> = {
 };
 
 interface NumericInputProps {
+  /** 枠線上に表示するラベル */
+  label?: string;
   value: number;
   unit?: string;
   min?: number;
@@ -53,7 +56,7 @@ const styles = {
   input: {
     fontSize: 16,
     padding: "0 12px",
-    borderRadius: 8,
+    borderRadius: 4,
     border: "1px solid var(--mui-palette-outlined-border)",
     boxSizing: "border-box",
     textAlign: "right",
@@ -92,6 +95,7 @@ const styles = {
 };
 
 export function NumericInput({
+  label,
   value,
   unit,
   min,
@@ -144,8 +148,11 @@ export function NumericInput({
             ±
           </button>
         )}
+        <div style={{ flex: 1, minWidth: 0, display: "flex" }}>
+        <OutlinedField label={label} error={!!error}>
         <input
           type="text"
+          aria-label={label}
           // 金額入力は数字のみ。マイナスは ± ボタンで入力するためテンキーで十分
           inputMode="numeric"
           placeholder={placeholder}
@@ -157,8 +164,11 @@ export function NumericInput({
             height: sizeHeightMap[sizeVariant],
             fontSize: fontSizeMap[fontSize],
             ...(error ? styles.inputError : {}),
+            ...(label ? { width: "100%" } : {}),
           }}
         />
+        </OutlinedField>
+        </div>
         {unit && <span style={styles.unit}>{unit}</span>}
       </div>
       {error && <p style={styles.errorText}>{error}</p>}

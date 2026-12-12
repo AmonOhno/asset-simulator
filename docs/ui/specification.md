@@ -39,7 +39,7 @@ client/src/main.tsx
 |--------|-------|------|
 | `transactions` | 取引入力 | `JournalEntryForm` + `MainCalendar` |
 | `JournalDashboard` | ダッシュボード | `JournalDashboard`（BS/PL） |
-| `recurring` | 定期取引 | `RecurringTransactionManager` |
+| `recurring` | 定期取引 | `RecurringTransactionCard`（一覧・「期限到来分を実行」・FAB で追加ダイアログ。行の「⋮」で今すぐ実行／削除） |
 | `masters` | 勘定科目管理 | `JournalAccountManager` |
 | `events` | イベント入力 | `EventScheduleForm` + `EventScheduleManager` |
 
@@ -85,16 +85,25 @@ App (desktop/src/App.tsx)
 
 ## 3. モバイル版
 
-エントリー: `mobile/app/src/App.tsx`。インラインスタイル（`CSSProperties`）ベースの UI で、下部タブバー形式。
+エントリー: `mobile/app/src/App.tsx`。インラインスタイル（`CSSProperties`）ベースの UI で、マテリアルデザイン（MUI 準拠）の画面構成。
+
+**画面の骨組み**（全タブ共通）
+- 上部: `TopAppBar`（MUI AppBar color="primary"）。タイトルは現在のタブ名、右端の「⋮」メニューに「ログアウト」
+- 中央: 各タブの内容。折りたたみカードではなく、`Section`（MUI Card 相当）や `List` を直接並べる。最大幅 600px で中央寄せ。タブ切り替え時は先頭にスクロールを戻す
+- 右下: `Fab`（MUI Fab extended）でその画面の主要な追加操作（取引タブ: 取引を追加〔選択中の日付〕／定期取引タブ: 定期取引を追加／勘定科目タブ: 勘定科目を追加）
+- 下部: `BottomNavigation`
+- 一覧は `List` 形式。行（本文部分）のタップで編集、末尾の「⋮」（`OverflowMenu`）に編集・削除などの操作をまとめる
+- 入力画面は全画面ダイアログ（`Dialog` の既定。上部に × とタイトル）。入力欄は枠線上にラベルを出す MUI TextField（outlined）準拠
+- 確認とお知らせは `FeedbackProvider` の `confirm`（MUI Dialog）と `notify`（MUI Snackbar）。`window.alert` / `window.confirm` は使わない。削除は確認ダイアログを経て行う
 
 ### 3.1 タブ構成
 
 | タブ ID | 表示名 | 内容 |
 |--------|-------|------|
-| `transaction` | 取引 | `CalendarCard` + 取引入力/編集ダイアログ（`TransactionEntryCard`） + `GoalCard`（支出目標） |
-| `pl-bs` | PL/BS | `PeriodSelector`（期間指定）+ `PanelButton` × 2（純利益/純資産）→ 展開で `ProfitLossStatementCard` / `BalanceSheetCard` + `GoalCard`（支出目標） |
+| `transaction` | 取引 | `CalendarCard`（月カレンダー＋選択日の取引一覧）+ `GoalCard`（支出目標）。FAB / 日付ダブルタップ / 行タップで取引入力・編集ダイアログ（`TransactionEntryCard`） |
+| `pl-bs` | PL/BS | `Section`「期間」（`PeriodSelector`、PL 期間・BS 基準日を一括同期）+ `PanelButton` × 2（純利益/純資産）→ 展開で `ProfitLossStatementCard` / `BalanceSheetCard`（いずれも科目ごとの `List`）+ `GoalCard`（支出目標） |
 | `recurring` | 定期取引 | `RecurringTransactionCard` |
-| `accounts` | 勘定科目 | `AccountMasterCard` |
+| `accounts` | 勘定科目 | `AccountMasterCard`（区分ごとの一覧。行のスイッチでサマリー対象を切り替え、「⋮」で削除。FAB で追加ダイアログ） |
 
 タブバーは MUI の BottomNavigation 準拠の `BottomNavigation`（`mobile/components/BottomNavigation.tsx`）。高さ 56px・Paper 背景・elevation 3、各タブは Material Icons（CalendarMonth / Assessment / Autorenew / ListAlt）＋ラベル。非選択は `text.secondary`、選択中は `primary.main` でラベルを 12px → 14px に拡大。iOS のホームインジケーター分は `safe-area-inset-bottom` で余白を取る。ヘッダーは AppBar（color="inherit"・elevation 1）相当。
 
@@ -110,13 +119,13 @@ App (desktop/src/App.tsx)
 | 本文 / 補足 / 無効・プレースホルダー | `text.primary` / `text.secondary` / `text.disabled` | `rgba(0,0,0,.87)` / `.6` / `.38` |
 | 画面背景 / カード | `background.default` / `background.paper` | `#f5f5f5`（MUI 既定の `#fff` ではなく grey[100]）/ `#fff` |
 | 区切り線 / 入力枠 | `divider` / OutlinedInput 枠 | `rgba(0,0,0,.12)` / `rgba(0,0,0,.23)` |
-| 影 | `shadows[1]`（カード・ヘッダー）/ `shadows[3]`（タブバー）/ `shadows[24]`（ダイアログ） | MUI elevation |
+| 影 | `shadows[1]`（カード・一覧）/ `shadows[3]`（タブバー）/ `shadows[4]`（アプリバー）/ `shadows[6]`（FAB）/ `shadows[8]`（メニュー）/ `shadows[24]`（ダイアログ） | MUI elevation |
 
 `CommonButton` は MUI Button 準拠（primary = contained、secondary = outlined。角丸 4px・fontWeight 500）。`sizeVariant` の幅は `Full` 以外は最小幅として扱い、ラベルは折り返さない。
 
 **操作できる要素の見分けやすさ**: 入力欄・区切り線（グレー）とボタンを区別するため、MUI 既定（outlined の枠線は主色 50% 透過）から次の点を強めている。
 - outlined のボタン（`CommonButton` secondary・カレンダーの前月/次月・期間セレクターの ←/→・金額の ± など）は主色の不透明な枠線＋主色の文字
-- カレンダーの日付ボタンは入力欄と同じ濃さの枠線（`rgba(0,0,0,.23)`）
+- カレンダーの日付は MUI PickersDay 準拠の円（今日は輪郭線、選択日は主色で塗りつぶし、取引のある日は点）
 - 開閉できるカード（`Card` ヘッダーの ▼、`PanelButton` の「内訳を表示 ▼ / 内訳を閉じる ▲」）は主色で開閉の手がかりを出す
 - `App.css` で全ボタン共通に押下時の暗転（`:active`）とキーボードフォーカスの枠（`:focus-visible`）を当てる
 
@@ -130,7 +139,7 @@ App (desktop/src/App.tsx)
 | `LoginScreen` | `LoginScreen.tsx` | 未ログイン時のログイン画面（Supabase Auth UI） | なし（`useAuthStore` の `client` のみ） |
 | `CalendarCard` | `CalendarCard.tsx` | 月表示のカレンダー。日付タップで選択、ダブルタップで取引入力ダイアログを開く。選択日の取引一覧・編集/削除。勘定科目セレクト（初期値「すべて」）で取引を絞り込み（借方・貸方のどちらかが一致、日付セルのドット表示にも反映） | `fetchCalendarJournalEntries`（純粋クエリ、直接 import）, `deleteJournalEntry`（アクション）（`journalAccounts` を購読） |
 | `TransactionEntryCard` | `TransactionEntryCard.tsx` | 取引の新規登録／編集（`entry` props の有無でモード切替）。新規登録モードでは「よく使う入力」サジェスト（直近仕訳の頻出セット）を登録ボタンの下に表示し、タップで摘要・借方・貸方・金額をフォームに反映。登録のたびに再取得し、交通費の行き（摘要が「出発地〜目的地」などの経路）を登録すると先頭に「帰り」バッジ付きで帰り（目的地〜出発地・同じ科目/金額）を表示 | `addJournalEntry`, `updateJournalEntry`, `fetchJournalAccounts`（アクション、残高反映のため再取得）, `fetchFrequentEntrySets`（純粋クエリ、直接 import、新規モードのみ） |
-| `ProfitLossStatementCard` | `ProfitLossStatementCard.tsx` | 収益・費用の明細サマリーリスト（`PeriodSelector` 内包） | なし（`rows` は `App` から props で受け取る） |
+| `ProfitLossStatementCard` | `ProfitLossStatementCard.tsx` | 収益・費用の科目別一覧と合計・当期純利益（`List`）。期間は画面上部の `PeriodSelector` に従う | なし（`rows` を props で受け取る） |
 | `BalanceSheetCard` | `BalanceSheetCard.tsx` | 資産・負債・純資産の明細サマリーリスト（基準日プリセット: 今日/今月末/先月末） | なし（`rows` は props） |
 | `RecurringTransactionCard` | `RecurringTransactionCard.tsx` | 定期取引の一覧・追加（ダイアログ）・実行・削除・期限到来分一括実行 | `addRegularJournalEntry`, `deleteRegularJournalEntry`, `executeRegularJournalEntry`, `executeDueRegularJournalEntries` |
 | `AccountMasterCard` | `AccountMasterCard.tsx` | 勘定科目の追加・一覧・**削除**（desktop の勘定科目管理は編集のみで削除なし） | `addJournalAccount`, `deleteJournalAccount` |
@@ -144,18 +153,28 @@ App (desktop/src/App.tsx)
 
 | コンポーネント | ファイル | props 概要 |
 |---------------|---------|-----------|
-| `Card` / `CardBodyHead` / `CardBodyMain` | `Card.tsx` | `isExpanded`, `onToggle`, `title`, `subInfo?`, `maxHeight?`。折りたたみ可能なカードコンテナ |
-| `CommonButton` | `CommonButton.tsx` | `label`, `sizeVariant?`(S/M/L/LL/Full), `colorVariant?`(primary/secondary), `fontSize?`(S/M/L), `icon?`, `onClick?` |
+| `Card` / `CardBodyHead` / `CardBodyMain` | `Card.tsx` | `isExpanded`, `onToggle`, `title`, `subInfo?`, `maxHeight?`。折りたたみ可能なカードコンテナ |（現在のアプリ画面では未使用）
+| `CommonButton` | `CommonButton.tsx` | `label`, `sizeVariant?`(S/M/L/LL/Full), `colorVariant?`(primary/secondary/text/danger), `fontSize?`(S/M/L), `icon?`, `onClick?`, `disabled?` |
 | `DataGrid<T>` | `DataGrid.tsx` | `data: T[]`, `columns: {label,key,width?,align?}[]`, `colorVariant?`(blue/red/gray)。ジェネリックなテーブル表示 |
-| `DateInput` | `DateInput.tsx` | `value`, `onChange`, `onBlur?`, `readOnly?`, `sizeVariant?`(S/M/L/Full), `fontSize?`。`min="2000-01-01"` `max="2100-12-31"` 固定 |
-| `Dialog` | `Dialog.tsx` | `isOpen`, `onClose`, `title?`, `children?`。`createPortal` で `document.body` に描画、Esc キーで閉じる |
+| `DateInput` | `DateInput.tsx` | `label?`, `value`, `onChange`, `onBlur?`, `readOnly?`, `sizeVariant?`(S/M/L/Full), `fontSize?`。`min="2000-01-01"` `max="2100-12-31"` 固定 |
+| `Dialog` | `Dialog.tsx` | `isOpen`, `onClose`, `title?`, `children?`, `fullScreen?`（既定 true: 全画面＋上部 × バー。false: 中央の小ダイアログ）。`createPortal` で `document.body` に描画、Esc キーで閉じる |
 | `ErrorBoundary` | `ErrorBoundary.tsx` | `children`, `fallback?`。レンダリング中の例外を捕捉するクラスコンポーネント。`fallback` 未指定時は「再読み込み」と「保存データを削除して再読み込み」（`localStorage.clear()`）のボタン付きエラー画面を表示する。`client/src/main.tsx` と `mobile/app/src/main.tsx` の両エントリーでアプリ全体を包む |
 | `MultiSelectInput` | `MultiSelectInput.tsx` | `options: {label,value}[]`, `values: string[]`, `onChange`, `sizeVariant?`(S/M/L/Full。リストの最大高さ), `fontSize?`, `emptyMessage?`。チェックボックスによる複数選択（`select multiple` はモバイルで操作しにくいためリスト形式）。`onChange` は `options` の並び順で返す |
-| `NumericInput` | `NumericInput.tsx` | `value`, `unit?`, `min?`, `max?`, `error?`, `placeholder?`, `allowNegative?`（±ボタン表示）, `onBlur?`, `sizeVariant?`, `fontSize?`。ローカル文字列 state を持ち `onBlur` でのみ確定 |
+| `NumericInput` | `NumericInput.tsx` | `label?`, `value`, `unit?`, `min?`, `max?`, `error?`, `placeholder?`, `allowNegative?`（±ボタン表示）, `onBlur?`, `sizeVariant?`, `fontSize?`。ローカル文字列 state を持ち `onBlur` でのみ確定 |
 | `PanelButton` | `PanelButton.tsx` | `title`, `value`, `onClick`, `subText?`。金額サマリーの大きなボタン（純利益/純資産パネルなどで使用） |
 | `PeriodSelector` | `PeriodSelector.tsx` | `range: PeriodRange`, `onChange`, `defaultPreset?`, `defaultSettings?`。週/月/年/カスタムの期間選択（shared の `computePeriodRange`/`shiftPeriodRange` を内部使用） |
-| `SelectInput` | `SelectInput.tsx` | `options: {label,value}[]`, `value`, `onChange`, `sizeVariant?`, `fontSize?`, `id?`（`label` の `htmlFor` 紐付け用） |
-| `TextInput` | `TextInput.tsx` | `placeholder`, `value`, `onChange?`, `onBlur?`, `sizeVariant?`, `fontSize?` |
+| `SelectInput` | `SelectInput.tsx` | `label?`, `options: {label,value}[]`, `value`, `onChange`, `sizeVariant?`, `fontSize?`, `id?`（`label` の `htmlFor` 紐付け用） |
+| `TextInput` | `TextInput.tsx` | `label?`, `placeholder?`, `value`, `onChange?`, `onBlur?`, `sizeVariant?`, `fontSize?` |
+| `OutlinedField` | `OutlinedField.tsx` | `label?`, `width?`, `helperText?`, `error?`, `children`。MUI TextField（outlined）のラベルを枠線上に表示するラッパー。`TextInput` / `SelectInput` / `DateInput` / `NumericInput` の `label` で使われる |
+| `TopAppBar` | `TopAppBar.tsx` | `title`, `actions?`。MUI AppBar（primary）+ Toolbar |
+| `Fab` | `Fab.tsx` | `label`, `onClick`, `icon?`。MUI Fab（extended）。下部タブバーの上に固定表示 |
+| `List` / `ListItem` / `ListSubheader` / `ListEmpty` | `List.tsx` | `List`: `flat?`（Section 内で影なし）。`ListItem`: `primary`, `secondary?`, `trailing?`, `onClick?`（本文部分がタップ領域）, `noDivider?` |
+| `OverflowMenu` | `OverflowMenu.tsx` | `items: {label,onClick,destructive?}[]`, `label?`, `color?`。「⋮」ボタン＋ MUI Menu。クリックは親へ伝えない |
+| `IconButton` | `IconButton.tsx` | `icon`, `label`（必須・aria-label）, `onClick?`, `color?`, `edge?` |
+| `Switch` | `Switch.tsx` | `checked`, `onChange`, `label`（aria-label）, `disabled?`。MUI Switch |
+| `Section` | `Section.tsx` | `title?`, `action?`, `children?`, `disablePadding?`。MUI Card（CardHeader + CardContent）相当の面 |
+| `FeedbackProvider` / `useFeedback` | `Feedback.tsx` | `notify(message)`（Snackbar）と `confirm({title,message?,confirmLabel?,destructive?})`（確認ダイアログ、Promise<boolean>）。Provider 外ではブラウザ標準に退避 |
+| `MaterialIcon` / `materialIconPaths` | `icons.tsx` | Material Icons（Apache 2.0）の SVG パス |
 
 `mobile/components/periodSelector.utils.ts` は `packages/shared/src/utils/period.ts` を re-export するだけのファイル（ロジックの実体は shared 側の一箇所に集約）。
 

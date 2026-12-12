@@ -1,13 +1,17 @@
 import { useMemo, useState } from "react";
 import { useFinancialStore, todayLocalString } from "@asset-simulator/shared";
 import type { RecurrenceFrequency, RecurringTransaction } from "@asset-simulator/shared";
-import { Card, CardBodyHead, CardBodyMain } from "@mobile-components/Card";
 import { TextInput } from "@mobile-components/TextInput";
 import { DateInput } from "@mobile-components/DateInput";
 import { NumericInput } from "@mobile-components/NumericInput";
 import { SelectInput } from "@mobile-components/SelectInput";
 import { CommonButton } from "@mobile-components/CommonButton";
 import { Dialog } from "@mobile-components/Dialog";
+import { List, ListItem, ListEmpty } from "@mobile-components/List";
+import { OverflowMenu } from "@mobile-components/OverflowMenu";
+import { Fab } from "@mobile-components/Fab";
+import { useFeedback } from "@mobile-components/Feedback";
+import { AmountText } from "./AmountText";
 
 const PLACEHOLDER = { label: "選択してください", value: "" };
 
@@ -32,7 +36,7 @@ export function RecurringTransactionCard() {
   const executeRegularJournalEntry = useFinancialStore((s) => s.executeRegularJournalEntry);
   const executeDueRegularJournalEntries = useFinancialStore((s) => s.executeDueRegularJournalEntries);
 
-  const [isExpanded, setIsExpanded] = useState(true);
+  const { notify, confirm } = useFeedback();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -80,27 +84,27 @@ export function RecurringTransactionCard() {
 
   const addRecurring = async () => {
     if (!name) {
-      alert("取引名称を入力してください");
+      notify("取引名称を入力してください");
       return;
     }
     if (!debitAccountId) {
-      alert("借方勘定科目を選択してください");
+      notify("借方勘定科目を選択してください");
       return;
     }
     if (!creditAccountId || creditAccountId === debitAccountId) {
-      alert("貸方勘定科目を選択してください（借方と異なる科目）");
+      notify("貸方勘定科目を選択してください（借方と異なる科目）");
       return;
     }
     if (!amount || amount <= 0) {
-      alert("金額を正しく入力してください");
+      notify("金額を正しく入力してください");
       return;
     }
     if (frequency === "monthly" && (dateOfMonth < 1 || dateOfMonth > 31)) {
-      alert("月次の場合は実行日(1〜31)を入力してください");
+      notify("月次の場合は実行日(1〜31)を入力してください");
       return;
     }
     if (frequency === "yearly" && !/^\d{2}-\d{2}$/.test(dateOfYear)) {
-      alert("年次の場合は実行日(MM-DD)を入力してください");
+      notify("年次の場合は実行日(MM-DD)を入力してください");
       return;
     }
 
@@ -120,10 +124,11 @@ export function RecurringTransactionCard() {
         user_id: "",
       };
       await addRegularJournalEntry(entry);
+      notify("定期取引を登録しました");
       closeDialog();
     } catch (error) {
       console.error("Failed to add regular journal entry:", error);
-      alert("定期取引の保存に失敗しました。通信を確認してください。");
+      notify("定期取引の保存に失敗しました。通信を確認してください。");
     } finally {
       setBusy(false);
     }
@@ -133,111 +138,88 @@ export function RecurringTransactionCard() {
     setBusy(true);
     try {
       const result = await executeDueRegularJournalEntries();
-      alert(`期限到来の定期取引を ${result.executed} 件実行しました`);
+      notify(`期限到来の定期取引を ${result.executed} 件実行しました`);
     } catch (error) {
       console.error("Failed to execute due regular journal entries:", error);
-      alert("期限到来分の実行に失敗しました。");
+      notify("期限到来分の実行に失敗しました。");
     } finally {
       setBusy(false);
     }
   };
 
+  const runOne = async (item: RecurringTransaction) => {
+    const ok = await confirm({
+      title: `「${item.name}」を今日の日付で実行しますか？`,
+      message: `¥${item.amount.toLocaleString()} の取引を登録します。`,
+      confirmLabel: "実行",
+    });
+    if (!ok) return;
+    await executeRegularJournalEntry(item);
+  };
+
+  const removeOne = async (item: RecurringTransaction) => {
+    const ok = await confirm({ title: `「${item.name}」を削除しますか？`, confirmLabel: "削除", destructive: true });
+    if (!ok) return;
+    await deleteRegularJournalEntry(item);
+  };
+
   return (
     <>
-      <Card
-        title="定期取引管理"
-        subInfo={`${regularJournalEntries.length} 件登録されています`}
-        isExpanded={isExpanded}
-        onToggle={() => setIsExpanded((prev) => !prev)}
-      >
-        <CardBodyHead>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <CommonButton label="追加" onClick={openDialog} />
-            <CommonButton label="期限到来分を実行" colorVariant="secondary" onClick={runDue} />
-          </div>
-        </CardBodyHead>
-        <CardBodyMain>
-          <div style={{ display: "grid", gap: 8 }}>
-            {regularJournalEntries.length === 0 && (
-              <div style={{ color: "var(--mui-palette-text-secondary)", fontSize: 14 }}>登録された定期取引はありません。</div>
-            )}
-            {regularJournalEntries.map((item) => (
-              <div
-                key={item.id}
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  gap: 12,
-                  padding: "10px 12px",
-                  border: "1px solid var(--mui-palette-divider)",
-                  borderRadius: 8,
-                  flexWrap: "wrap",
-                }}
-              >
-                <div style={{ display: "grid", gap: 2 }}>
-                  <div style={{ fontWeight: 700, fontSize: 14 }}>{item.name}</div>
-                  <div style={{ fontSize: 12, color: "var(--mui-palette-text-secondary)" }}>
-                    {frequencyLabel[item.frequency] ?? item.frequency} ・ {accountName[item.debitAccountId] ?? item.debitAccountId} / {accountName[item.creditAccountId] ?? item.creditAccountId} ・ ¥{item.amount.toLocaleString()}
-                  </div>
-                </div>
-                <div style={{ display: "flex", gap: 8 }}>
-                  <CommonButton label="実行" sizeVariant="S" fontSize="S" onClick={() => executeRegularJournalEntry(item)} />
-                  <CommonButton label="削除" sizeVariant="S" fontSize="S" colorVariant="secondary" onClick={() => deleteRegularJournalEntry(item)} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </CardBodyMain>
-      </Card>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+        <span style={{ fontSize: 14, color: "var(--mui-palette-text-secondary)" }}>{regularJournalEntries.length} 件登録されています</span>
+        <CommonButton label={busy ? "実行中..." : "期限到来分を実行"} colorVariant="secondary" sizeVariant="S" fontSize="S" disabled={busy} onClick={runDue} />
+      </div>
+      <List>
+        {regularJournalEntries.length === 0 && <ListEmpty>登録された定期取引はありません。右下の「定期取引を追加」から登録できます。</ListEmpty>}
+        {regularJournalEntries.map((item, index) => (
+          <ListItem
+            key={item.id}
+            primary={item.name}
+            secondary={`${frequencyLabel[item.frequency] ?? item.frequency} ・ ${accountName[item.debitAccountId] ?? item.debitAccountId} → ${accountName[item.creditAccountId] ?? item.creditAccountId}`}
+            noDivider={index === regularJournalEntries.length - 1}
+            trailing={
+              <>
+                <AmountText value={item.amount} />
+                <OverflowMenu
+                  label={`${item.name} の操作`}
+                  items={[
+                    { label: "今すぐ実行", onClick: () => runOne(item) },
+                    { label: "削除", onClick: () => removeOne(item), destructive: true },
+                  ]}
+                />
+              </>
+            }
+          />
+        ))}
+      </List>
+      <Fab label="定期取引を追加" onClick={openDialog} />
 
-      <Dialog isOpen={isDialogOpen} onClose={closeDialog} title="定期取引の登録">
-        <div style={{ display: "grid", gap: 16 }}>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <div style={{ fontSize: 14, textAlign: "left" }}>周期</div>
-              <SelectInput
-                options={frequencyOptions}
-                value={frequency}
-                onChange={(v) => setFrequency(v as RecurrenceFrequency)}
-                sizeVariant="S"
-              />
-            </div>
+      <Dialog isOpen={isDialogOpen} onClose={closeDialog} title="定期取引の追加">
+        <div style={{ display: "grid", gap: 20 }}>
+          <TextInput label="取引名称" placeholder="例: 家賃" value={name} onChange={setName} sizeVariant="Full" />
+          <TextInput label="摘要（未入力時は取引名称）" value={description} onChange={setDescription} sizeVariant="Full" />
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <SelectInput
+              label="周期"
+              options={frequencyOptions}
+              value={frequency}
+              onChange={(v) => setFrequency(v as RecurrenceFrequency)}
+              sizeVariant="Full"
+            />
             {frequency === "monthly" && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                <div style={{ fontSize: 14, textAlign: "left" }}>実行日(1〜31)</div>
-                <NumericInput value={dateOfMonth} min={1} max={31} onBlur={setDateOfMonth} sizeVariant="S" />
-              </div>
+              <NumericInput label="実行日（1〜31）" value={dateOfMonth} min={1} max={31} onBlur={setDateOfMonth} sizeVariant="Full" />
             )}
             {frequency === "yearly" && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                <div style={{ fontSize: 14, textAlign: "left" }}>実行日(MM-DD)</div>
-                <TextInput placeholder="01-01" value={dateOfYear} onChange={setDateOfYear} sizeVariant="S" />
-              </div>
+              <TextInput label="実行日（MM-DD）" placeholder="01-01" value={dateOfYear} onChange={setDateOfYear} sizeVariant="Full" />
             )}
           </div>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <DateInput value={startDate} onChange={setStartDate} sizeVariant="M" />
-            <TextInput placeholder="取引名称" value={name} onChange={setName} sizeVariant="Full" />
+          <DateInput label="開始日" value={startDate} onChange={setStartDate} sizeVariant="Full" />
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <SelectInput label="借方" options={accountOptions} value={debitAccountId} onChange={setDebitAccountId} sizeVariant="Full" />
+            <SelectInput label="貸方" options={accountOptions} value={creditAccountId} onChange={setCreditAccountId} sizeVariant="Full" />
           </div>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <TextInput placeholder="摘要（未入力時は取引名称を使用）" value={description} onChange={setDescription} sizeVariant="Full" />
-          </div>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <div className="column" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <div style={{ fontSize: 14, textAlign: "left" }}>借方</div>
-              <SelectInput options={accountOptions} value={debitAccountId} onChange={setDebitAccountId} sizeVariant="S" />
-            </div>
-            <div className="column" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <div style={{ fontSize: 14, textAlign: "left" }}>貸方</div>
-              <SelectInput options={accountOptions} value={creditAccountId} onChange={setCreditAccountId} sizeVariant="S" />
-            </div>
-            <NumericInput value={amount} unit="円" onBlur={setAmount} sizeVariant="M" />
-          </div>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "flex-end" }}>
-            <CommonButton label="キャンセル" colorVariant="secondary" onClick={closeDialog} />
-            <CommonButton label={busy ? "登録中..." : "登録"} onClick={addRecurring} />
-          </div>
+          <NumericInput label="金額" value={amount} unit="円" onBlur={setAmount} sizeVariant="Full" />
+          <CommonButton label={busy ? "登録中..." : "登録"} sizeVariant="Full" disabled={busy} onClick={addRecurring} />
         </div>
       </Dialog>
     </>

@@ -1,7 +1,8 @@
 import type { CSSProperties } from "react";
 
 type SizeVariant = "S" | "M" | "L" | "LL" | "Full";
-type ColorVariant = "primary" | "secondary";
+/** primary = contained、secondary = outlined、text = テキストボタン、danger = error 色のテキストボタン */
+type ColorVariant = "primary" | "secondary" | "text" | "danger";
 
 interface CommonButtonProps {
   label: string;
@@ -11,6 +12,7 @@ interface CommonButtonProps {
   fontSize?: "S" | "M" | "L";
   icon?: string;
   onClick?: () => void;
+  disabled?: boolean;
 }
 
 const sizeWidthMap: Record<SizeVariant, string> = {
@@ -47,6 +49,16 @@ const colorStyles: Record<ColorVariant, CSSProperties> = {
     color: "var(--mui-palette-primary-main)",
     border: "1px solid var(--mui-palette-primary-main)",
   },
+  text: {
+    backgroundColor: "transparent",
+    color: "var(--mui-palette-primary-main)",
+    border: "none",
+  },
+  danger: {
+    backgroundColor: "transparent",
+    color: "var(--mui-palette-error-main)",
+    border: "none",
+  },
 };
 
 // MUI Button（contained / outlined）準拠: 角丸 4px・fontWeight 500
@@ -69,6 +81,7 @@ export function CommonButton({
   fontSize = "M",
   icon,
   onClick,
+  disabled = false,
 }: CommonButtonProps) {
   const style: CSSProperties = {
     ...baseStyle,
@@ -83,7 +96,7 @@ export function CommonButton({
   };
 
   return (
-    <button type="button" style={style} onClick={onClick}>
+    <button type="button" style={{ ...style, ...(disabled ? { opacity: 0.38, cursor: "default" } : {}) }} onClick={onClick} disabled={disabled}>
       {icon && <span aria-hidden="true">{icon}</span>}
       {label}
     </button>

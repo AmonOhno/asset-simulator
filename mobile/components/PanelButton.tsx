@@ -12,11 +12,10 @@ interface PanelButtonProps {
 const styles = {
   container: {
     width: "100%",
-    maxWidth: 358,
-    borderRadius: 20,
-    border: "1px solid var(--mui-palette-divider)",
+    borderRadius: 4,
+    border: "none",
     background: "var(--mui-palette-background-paper)",
-    padding: "24px 20px",
+    padding: "16px",
     textAlign: "left",
     cursor: "pointer",
     boxShadow: "var(--mui-shadows-1)",
@@ -25,17 +24,18 @@ const styles = {
   title: {
     fontSize: 14,
     color: "var(--mui-palette-text-secondary)",
-    marginBottom: 10,
+    marginBottom: 4,
   } satisfies CSSProperties,
   value: {
-    fontSize: 36,
-    fontWeight: 800,
+    fontSize: "2.125rem",
+    fontWeight: 400,
+    lineHeight: 1.235,
     color: "var(--mui-palette-text-primary)",
   } satisfies CSSProperties,
   subText: {
     marginTop: 8,
     fontSize: 12,
-    color: "var(--mui-palette-text-disabled)",
+    color: "var(--mui-palette-text-secondary)",
   } satisfies CSSProperties,
   action: {
     marginTop: 12,

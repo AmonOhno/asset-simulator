@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { OutlinedField } from "./OutlinedField";
 
 type SizeVariant = "S" | "M" | "L" | "Full";
 type FontSizeVariant = "S" | "M" | "L";
@@ -12,9 +13,9 @@ const sizeWidthMap: Record<SizeVariant, string> = {
 
 const sizeHeightMap: Record<SizeVariant, string> = {
   S: "32px",
-  M: "44px",
+  M: "48px",
   L: "56px",
-  Full: "44px",
+  Full: "48px",
 };
 
 const fontSizeMap: Record<FontSizeVariant, number> = {
@@ -24,6 +25,8 @@ const fontSizeMap: Record<FontSizeVariant, number> = {
 };
 
 interface DateInputProps {
+  /** 枠線上に表示するラベル */
+  label?: string;
   value: string;
   onChange: (value: string) => void;
   onBlur?: () => void;
@@ -38,7 +41,7 @@ const DATE_MAX = "2100-12-31";
 const styles = {
   input: {
     padding: "0 12px",
-    borderRadius: 8,
+    borderRadius: 4,
     border: "1px solid var(--mui-palette-outlined-border)",
     boxSizing: "border-box",
     width: "100%",
@@ -47,18 +50,20 @@ const styles = {
   } satisfies CSSProperties,
 };
 
-export function DateInput({ value, onChange, onBlur, readOnly = false, sizeVariant = "Full", fontSize = "M" }: DateInputProps) {
+export function DateInput({ label, value, onChange, onBlur, readOnly = false, sizeVariant = "Full", fontSize = "M" }: DateInputProps) {
   const inputStyle: CSSProperties = {
     ...styles.input,
-    width: sizeWidthMap[sizeVariant],
+    width: label ? "100%" : sizeWidthMap[sizeVariant],
     height: sizeHeightMap[sizeVariant],
     fontSize: fontSizeMap[fontSize],
     ...(readOnly ? { backgroundColor: "var(--mui-palette-action-hover)", color: "var(--mui-palette-text-secondary)" } : {}),
   };
 
   return (
+    <OutlinedField label={label} width={sizeWidthMap[sizeVariant]}>
     <input
       type="date"
+      aria-label={label}
       value={value}
       min={DATE_MIN}
       max={DATE_MAX}
@@ -67,5 +72,6 @@ export function DateInput({ value, onChange, onBlur, readOnly = false, sizeVaria
       onBlur={onBlur}
       style={inputStyle}
     />
+    </OutlinedField>
   );
 }

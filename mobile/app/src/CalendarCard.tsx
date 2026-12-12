@@ -1,9 +1,14 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { useFinancialStore, fetchCalendarJournalEntries, formatDateLocal } from "@asset-simulator/shared";
 import type { CalendarJournalEntry } from "@asset-simulator/shared";
-import { Card, CardBodyHead, CardBodyMain } from "@mobile-components/Card";
-import { CommonButton } from "@mobile-components/CommonButton";
 import { SelectInput } from "@mobile-components/SelectInput";
+import { Section } from "@mobile-components/Section";
+import { IconButton } from "@mobile-components/IconButton";
+import { materialIconPaths } from "@mobile-components/icons";
+import { List, ListItem, ListEmpty } from "@mobile-components/List";
+import { OverflowMenu } from "@mobile-components/OverflowMenu";
+import { useFeedback } from "@mobile-components/Feedback";
+import { AmountText } from "./AmountText";
 
 interface CalendarCardProps {
   onDateDoubleClick?: (date: string) => void;
@@ -39,6 +44,7 @@ function getWeekdayLabels() {
 
 export default function CalendarCard({ onDateDoubleClick, onDateSelect, onEditEntry, refreshSignal, onEntryChanged }: CalendarCardProps) {
   const deleteJournalEntry = useFinancialStore((s) => s.deleteJournalEntry);
+  const { notify, confirm } = useFeedback();
   const journalAccounts = useFinancialStore((s) => s.journalAccounts);
 
   const [monthOffset, setMonthOffset] = useState(0);
@@ -107,7 +113,13 @@ export default function CalendarCard({ onDateDoubleClick, onDateSelect, onEditEn
   );
 
   const handleDelete = async (entry: CalendarJournalEntry) => {
-    if (!confirm("この取引を削除しますか？")) return;
+    const ok = await confirm({
+      title: "この取引を削除しますか？",
+      message: `${entry.description}（¥${entry.amount.toLocaleString()}）`,
+      confirmLabel: "削除",
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await deleteJournalEntry({
         id: entry.id,
@@ -120,95 +132,41 @@ export default function CalendarCard({ onDateDoubleClick, onDateSelect, onEditEn
       });
       await refreshEntries();
       onEntryChanged?.();
+      notify("取引を削除しました");
     } catch {
-      alert("削除に失敗しました");
+      notify("削除に失敗しました");
     }
   };
 
+  const [, selMonth, selDay] = selected.split("-").map(Number);
+
   return (
-    <Card
-      title="取引カレンダー"
-      subInfo={`選択日: ${selected} (${filteredEntries.length}件)`}
-      isExpanded
-      onToggle={() => undefined}
-    >
-      <CardBodyHead>
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-          <button
-            type="button"
-            onClick={() => setMonthOffset((prev) => prev - 1)}
-            style={{
-              border: "1px solid var(--mui-palette-primary-main)",
-              borderRadius: 4,
-              padding: "8px 12px",
-              background: "var(--mui-palette-background-paper)",
-              color: "var(--mui-palette-primary-main)",
-              fontWeight: 500,
-              cursor: "pointer",
-            }}
-          >
-            前月
-          </button>
-          <div style={{ fontWeight: 700, fontSize: 16, lineHeight: 1.3, textAlign: "center", flex: 1 }}>
-            {formatMonthLabel(currentMonth)}
-          </div>
-          <button
-            type="button"
-            onClick={() => setMonthOffset((prev) => prev + 1)}
-            style={{
-              border: "1px solid var(--mui-palette-primary-main)",
-              borderRadius: 4,
-              padding: "8px 12px",
-              background: "var(--mui-palette-background-paper)",
-              color: "var(--mui-palette-primary-main)",
-              fontWeight: 500,
-              cursor: "pointer",
-            }}
-          >
-            次月
-          </button>
+    <>
+      <Section>
+        {/* 月の切り替え（MUI DateCalendar のヘッダー相当） */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: -8 }}>
+          <IconButton icon={materialIconPaths.chevronLeft} label="前月" edge="start" onClick={() => setMonthOffset((prev) => prev - 1)} />
+          <div style={{ fontWeight: 500, fontSize: "1rem" }}>{formatMonthLabel(currentMonth)}</div>
+          <IconButton icon={materialIconPaths.chevronRight} label="次月" edge="end" onClick={() => setMonthOffset((prev) => prev + 1)} />
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12 }}>
-          <label htmlFor={accountFilterId} style={{ fontSize: 14, color: "var(--mui-palette-text-secondary)", whiteSpace: "nowrap" }}>
-            勘定科目
-          </label>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <SelectInput
-              id={accountFilterId}
-              options={accountOptions}
-              value={activeAccountFilter}
-              onChange={setAccountFilter}
-              sizeVariant="Full"
-              fontSize="S"
-            />
-          </div>
+        <div style={{ margin: "12px 0 8px" }}>
+          <SelectInput
+            id={accountFilterId}
+            label="勘定科目で絞り込み"
+            options={accountOptions}
+            value={activeAccountFilter}
+            onChange={setAccountFilter}
+            sizeVariant="Full"
+          />
         </div>
-      </CardBodyHead>
-      <CardBodyMain>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
-            gap: 8,
-            textAlign: "center",
-            marginBottom: 8,
-          }}
-        >
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", rowGap: 4, justifyItems: "center" }}>
           {getWeekdayLabels().map((label) => (
-            <div key={label} style={{ color: "var(--mui-palette-text-secondary)", fontSize: 13, fontWeight: 700 }}>
+            <div key={label} style={{ width: 40, lineHeight: "40px", textAlign: "center", color: "var(--mui-palette-text-secondary)", fontSize: 12 }}>
               {label}
             </div>
           ))}
-        </div>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
-            gap: 8,
-          }}
-        >
-          {Array.from({ length: firstWeekday }).map((_, index) => (
-            <div key={`blank-${index}`} />
+          {Array.from({ length: firstWeekday }).map((_, i) => (
+            <div key={`blank-${i}`} />
           ))}
           {days.map((date) => {
             const iso = fmt(date);
@@ -219,30 +177,38 @@ export default function CalendarCard({ onDateDoubleClick, onDateSelect, onEditEn
               <button
                 key={iso}
                 type="button"
+                aria-label={`${date.getMonth() + 1}月${date.getDate()}日${dayTransactionCount > 0 ? `（取引 ${dayTransactionCount} 件）` : ""}`}
+                aria-pressed={isSelected}
                 onClick={() => {
                   setSelectedDate(iso);
                   onDateSelect?.(iso);
                 }}
                 onDoubleClick={() => onDateDoubleClick?.(iso)}
                 style={{
-                  border: isSelected ? "1px solid var(--mui-palette-primary-main)" : "1px solid var(--mui-palette-outlined-border)",
-                  borderRadius: 12,
-                  padding: "12px 0",
-                  background: isSelected ? "var(--mui-palette-primary-main)" : isToday ? "rgba(var(--mui-palette-primary-mainChannel) / 0.08)" : "var(--mui-palette-background-paper)",
+                  // MUI PickersDay 準拠: 40px の円。今日は輪郭線、選択日は主色で塗りつぶし
+                  width: 40,
+                  height: 40,
+                  padding: 0,
+                  borderRadius: "50%",
+                  border: isToday && !isSelected ? "1px solid var(--mui-palette-text-secondary)" : "1px solid transparent",
+                  background: isSelected ? "var(--mui-palette-primary-main)" : "transparent",
                   color: isSelected ? "var(--mui-palette-primary-contrastText)" : "var(--mui-palette-text-primary)",
-                  cursor: "pointer",
+                  fontSize: "0.875rem",
+                  fontWeight: isSelected ? 500 : 400,
                   position: "relative",
                 }}
               >
                 {date.getDate()}
                 {dayTransactionCount > 0 && (
-                  <div
+                  <span
+                    aria-hidden="true"
                     style={{
                       position: "absolute",
-                      top: 2,
-                      right: 2,
-                      width: 6,
-                      height: 6,
+                      bottom: 4,
+                      left: "50%",
+                      transform: "translateX(-50%)",
+                      width: 4,
+                      height: 4,
                       borderRadius: "50%",
                       background: isSelected ? "var(--mui-palette-primary-contrastText)" : "var(--mui-palette-primary-main)",
                     }}
@@ -252,42 +218,40 @@ export default function CalendarCard({ onDateDoubleClick, onDateSelect, onEditEn
             );
           })}
         </div>
-        <div style={{ marginTop: 16, fontSize: 14, color: "var(--mui-palette-text-secondary)" }}>
-          {filteredEntries.length === 0 ? (
-            <div style={{ color: "var(--mui-palette-text-disabled)", fontSize: 13 }}>
+      </Section>
+
+      <Section title={`${selMonth}月${selDay}日の取引（${filteredEntries.length}件）`} disablePadding>
+        <List flat>
+          {filteredEntries.length === 0 && (
+            <ListEmpty>
               {activeAccountFilter === ALL_ACCOUNTS
-                ? "この日の取引はありません。日付をダブルタップして登録できます。"
+                ? "この日の取引はありません。右下の「取引を追加」から登録できます。"
                 : "選択中の勘定科目に該当する取引はこの日にありません。"}
-            </div>
-          ) : (
-            <div style={{ display: "grid", gap: 8 }}>
-              {filteredEntries.map((entry) => (
-                <div
-                  key={entry.id}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    gap: 8,
-                    padding: "8px 4px",
-                    borderBottom: "1px solid var(--mui-palette-divider)",
-                  }}
-                >
-                  <div style={{ flex: 1, minWidth: 0, width: 0, overflow: "hidden" }}>
-                    <div style={{ fontWeight: 600, fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{entry.description}</div>
-                    <div style={{ color: "var(--mui-palette-text-secondary)", fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{entry.debitAccountName} → {entry.creditAccountName}</div>
-                    <div style={{ color: "var(--mui-palette-text-secondary)", fontSize: 13 }}>¥{entry.amount.toLocaleString()}</div>
-                  </div>
-                  <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
-                    <CommonButton label="編集" sizeVariant="S" fontSize="S" colorVariant="secondary" onClick={() => onEditEntry?.(entry)} />
-                    <CommonButton label="削除" sizeVariant="S" fontSize="S" colorVariant="secondary" onClick={() => handleDelete(entry)} />
-                  </div>
-                </div>
-              ))}
-            </div>
+            </ListEmpty>
           )}
-        </div>
-      </CardBodyMain>
-    </Card>
+          {filteredEntries.map((entry, index) => (
+            <ListItem
+              key={entry.id}
+              primary={entry.description}
+              secondary={`${entry.debitAccountName} → ${entry.creditAccountName}`}
+              onClick={() => onEditEntry?.(entry)}
+              noDivider={index === filteredEntries.length - 1}
+              trailing={
+                <>
+                  <AmountText value={entry.amount} />
+                  <OverflowMenu
+                    label={`${entry.description} の操作`}
+                    items={[
+                      { label: "編集", onClick: () => onEditEntry?.(entry) },
+                      { label: "削除", onClick: () => handleDelete(entry), destructive: true },
+                    ]}
+                  />
+                </>
+              }
+            />
+          ))}
+        </List>
+      </Section>
+    </>
   );
 }

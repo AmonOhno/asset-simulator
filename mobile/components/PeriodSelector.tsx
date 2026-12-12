@@ -1,4 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from "react";
+import { IconButton } from "./IconButton";
+import { materialIconPaths } from "./icons";
 import { SelectInput } from "./SelectInput";
 import { NumericInput } from "./NumericInput";
 import { DateInput } from "./DateInput";
@@ -108,12 +110,8 @@ export function PeriodSelector({
       <div style={styles.row}>
         {preset !== "custom" && (
           <>
-            <button type="button" aria-label="前の期間へ" style={styles.navButton} onClick={() => handleShift("prev")}>
-              ←
-            </button>
-            <button type="button" aria-label="次の期間へ" style={styles.navButton} onClick={() => handleShift("next")}>
-              →
-            </button>
+            <IconButton icon={materialIconPaths.chevronLeft} label="前の期間へ" color="var(--mui-palette-primary-main)" onClick={() => handleShift("prev")} />
+            <IconButton icon={materialIconPaths.chevronRight} label="次の期間へ" color="var(--mui-palette-primary-main)" onClick={() => handleShift("next")} />
           </>
         )}
         <SelectInput

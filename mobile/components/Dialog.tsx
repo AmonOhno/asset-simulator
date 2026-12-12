@@ -1,11 +1,18 @@
 import { type CSSProperties, type ReactNode, useEffect } from "react";
 import { createPortal } from "react-dom";
+import { IconButton } from "./IconButton";
+import { materialIconPaths } from "./icons";
 
 interface DialogProps {
   isOpen: boolean;
   onClose: () => void;
   title?: string;
   children?: ReactNode;
+  /**
+   * true（既定）: MUI の Full-screen dialog（モバイルの入力画面）。上部に × とタイトル
+   * false: 中央に表示する通常のダイアログ
+   */
+  fullScreen?: boolean;
 }
 
 const styles = {
@@ -17,47 +24,71 @@ const styles = {
     alignItems: "center",
     justifyContent: "center",
     padding: 16,
-    zIndex: 1000,
+    zIndex: 1300,
   } satisfies CSSProperties,
   panel: {
     width: "100%",
     maxWidth: 400,
     maxHeight: "90dvh",
     overflowY: "auto",
-    borderRadius: 16,
+    borderRadius: 4,
     background: "var(--mui-palette-background-paper)",
     boxShadow: "var(--mui-shadows-24)",
     boxSizing: "border-box",
   } satisfies CSSProperties,
-  header: {
+  fullScreen: {
+    position: "fixed",
+    inset: 0,
+    zIndex: 1300,
     display: "flex",
-    flexDirection: "row",
+    flexDirection: "column",
+    background: "var(--mui-palette-background-paper)",
+  } satisfies CSSProperties,
+  appBar: {
+    flexShrink: 0,
+    paddingTop: "env(safe-area-inset-top, 0px)",
+    background: "var(--mui-palette-primary-main)",
+    color: "var(--mui-palette-primary-contrastText)",
+    boxShadow: "var(--mui-shadows-4)",
+  } satisfies CSSProperties,
+  toolbar: {
+    height: 56,
+    display: "flex",
     alignItems: "center",
-    justifyContent: "space-between",
-    padding: "16px 20px",
-    borderBottom: "1px solid var(--mui-palette-divider)",
+    gap: 16,
+    padding: "0 16px",
+  } satisfies CSSProperties,
+  appBarTitle: {
+    margin: 0,
+    flex: 1,
+    minWidth: 0,
+    fontSize: "1.25rem",
+    fontWeight: 500,
+    color: "inherit",
+    whiteSpace: "nowrap",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+  } satisfies CSSProperties,
+  fullScreenBody: {
+    flex: 1,
+    overflowY: "auto",
+    padding: "24px 16px calc(24px + env(safe-area-inset-bottom, 0px))",
+  } satisfies CSSProperties,
+  header: {
+    padding: "16px 24px",
   } satisfies CSSProperties,
   title: {
-    fontSize: 16,
-    fontWeight: 700,
+    fontSize: "1.25rem",
+    fontWeight: 500,
     color: "var(--mui-palette-text-primary)",
     margin: 0,
   } satisfies CSSProperties,
-  close: {
-    border: "none",
-    background: "transparent",
-    fontSize: 22,
-    lineHeight: 1,
-    color: "var(--mui-palette-text-secondary)",
-    cursor: "pointer",
-    padding: 4,
-  } satisfies CSSProperties,
   body: {
-    padding: 20,
+    padding: "0 24px 20px",
   } satisfies CSSProperties,
 };
 
-export function Dialog({ isOpen, onClose, title, children }: DialogProps) {
+export function Dialog({ isOpen, onClose, title, children, fullScreen = true }: DialogProps) {
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -69,12 +100,23 @@ export function Dialog({ isOpen, onClose, title, children }: DialogProps) {
 
   if (!isOpen) return null;
 
+  if (fullScreen) {
+    return createPortal(
+      <div style={styles.fullScreen} role="dialog" aria-modal="true" aria-label={title}>
+        <div style={styles.appBar}>
+          <div style={styles.toolbar}>
+            <IconButton icon={materialIconPaths.close} label="閉じる" edge="start" onClick={onClose} />
+            <h2 style={styles.appBarTitle}>{title}</h2>
+          </div>
+        </div>
+        <div style={styles.fullScreenBody}>{children}</div>
+      </div>,
+      document.body
+    );
+  }
+
   return createPortal(
-    <div
-      style={styles.overlay}
-      onClick={onClose}
-      role="presentation"
-    >
+    <div style={styles.overlay} onClick={onClose} role="presentation">
       <div
         style={styles.panel}
         onClick={(e) => e.stopPropagation()}
@@ -85,14 +127,6 @@ export function Dialog({ isOpen, onClose, title, children }: DialogProps) {
         {title && (
           <div style={styles.header}>
             <h2 style={styles.title}>{title}</h2>
-            <button
-              type="button"
-              style={styles.close}
-              onClick={onClose}
-              aria-label="閉じる"
-            >
-              ×
-            </button>
           </div>
         )}
         <div style={styles.body}>{children}</div>
