@@ -111,7 +111,7 @@ Given/When/Then 形式。特記のない限り desktop・mobile 双方で確認�
 | 4 | 勘定科目未登録 | (mobile) 名称+カテゴリを入力し「勘定科目を追加」 | 一覧に反映される |
 | 5 | 既存勘定科目 | (mobile) 「削除」ボタンを押す | `deleteJournalAccount` が呼ばれ一覧から消える（desktop には削除ボタンがない） |
 | 6 | 勘定科目一覧 | カテゴリ別に確認 | Asset/Liability/Equity/Revenue/Expense ごとに正しく分類表示される |
-| 7 | あまり使わない勘定科目 | (desktop) 「取引入力の選択肢に表示する」チェックを外して保存 / (mobile) 一覧の目のアイコンを押す、または追加時にスイッチをオフにする | `showInEntry: false`（DB は `include_in_summary = false`）で保存され、一覧に「非表示」（desktop）／斜線入りの目・薄い名前（mobile）で表示される |
+| 7 | あまり使わない勘定科目 | (desktop) 「取引入力の選択肢に表示する」チェックを外して保存 / (mobile) 一覧の目のアイコンを押す、または追加時にスイッチをオフにする | `showInEntry: false`（DB は `show_in_entry = false`）で保存され、一覧に「非表示」（desktop）／斜線入りの目・薄い名前（mobile）で表示される |
 | 8 | `showInEntry: false` の勘定科目がある | 仕訳・定期取引の入力画面で借方/貸方の選択肢を開く | 当該科目は選択肢に出ない。ただし編集中の取引で選択済みの場合は表示される（`selectableEntryAccounts`） |
 
 ### 2.3 仕訳入力
