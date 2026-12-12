@@ -48,6 +48,9 @@ const styles = {
     fontSize: "0.875rem",
     lineHeight: 1.43,
     color: "var(--mui-palette-text-secondary)",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
   } satisfies CSSProperties,
   trailing: { display: "flex", alignItems: "center", gap: 4, flexShrink: 0 } satisfies CSSProperties,
   subheader: {

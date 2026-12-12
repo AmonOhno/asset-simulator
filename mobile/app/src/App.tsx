@@ -269,12 +269,13 @@ function App() {
         />
         {/* 下端は FAB と重ならないよう余白を取る */}
         <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", padding: "16px 16px 96px" }}>
-          <div style={{ maxWidth: 600, margin: "0 auto", display: "grid", gap: 16 }}>
+          {/* minmax(0, 1fr): 長い 1 行テキストで列幅が画面を越えないようにする */}
+          <div style={{ maxWidth: 600, margin: "0 auto", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
             {/*
               CalendarCard は常時マウントし表示のみ切り替える。
               タブを移動して戻ったときに勘定科目フィルタ・表示中の月・選択日がリセットされるのを防ぐ。
             */}
-            <div style={{ display: activeTab === "transaction" ? "grid" : "none", gap: 16 }}>
+            <div style={{ display: activeTab === "transaction" ? "grid" : "none", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
               <CalendarCard
                 onDateSelect={setSelectedDate}
                 onDateDoubleClick={handleDateDoubleClick}
