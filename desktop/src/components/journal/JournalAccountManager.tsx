@@ -16,7 +16,6 @@ export const JournalAccountManager: React.FC = () => {
     name: '',
     category: 'Expense',
     balance: 0,
-    includeInSummary: true,
     showInEntry: true,
     user_id: ''
   });
@@ -25,7 +24,7 @@ export const JournalAccountManager: React.FC = () => {
 
   const resetForm = () => {
     setIsEditing(false);
-    setCurrentAccount({ name: '', category: 'Expense', balance: 0, includeInSummary: true, showInEntry: true, user_id: '' });
+    setCurrentAccount({ name: '', category: 'Expense', balance: 0, showInEntry: true, user_id: '' });
   };
 
   const handleEditClick = (account: JournalAccount) => {
@@ -59,11 +58,6 @@ export const JournalAccountManager: React.FC = () => {
   const handleShowInEntryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { checked } = e.target;
     setCurrentAccount(prev => ({ ...prev, showInEntry: checked }));
-  };
-
-  const handleIncludeInSummaryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { checked } = e.target;
-    setCurrentAccount(prev => ({ ...prev, includeInSummary: checked }));
   };
 
   return (
@@ -116,20 +110,6 @@ export const JournalAccountManager: React.FC = () => {
             </label>
             <div className="form-text">あまり使わない科目をオフにすると、仕訳・定期取引の入力時の選択肢から外れます（集計には影響しません）。</div>
           </div>
-          <div className="mb-3 form-check">
-            <input
-              type="checkbox"
-              id="journalAccountIncludeInSummary"
-              name="includeInSummary"
-              className="form-check-input"
-              checked={currentAccount.includeInSummary}
-              onChange={handleIncludeInSummaryChange}
-            />
-            <label htmlFor="journalAccountIncludeInSummary" className="form-check-label">
-              サマリー（貸借対照表）に含める
-            </label>
-            <div className="form-text">株など価値が変動する資産をサマリー集計から除外したい場合はオフにします。</div>
-          </div>
           <button type="submit" className="btn btn-primary">{isEditing ? '更新' : '追加'}</button>
           {isEditing && <button type="button" className="btn btn-secondary ms-2" onClick={resetForm}>キャンセル</button>}
         </form>
@@ -141,7 +121,6 @@ export const JournalAccountManager: React.FC = () => {
               <th>勘定科目名</th>
               <th>カテゴリ</th>
               <th>入力時</th>
-              <th>サマリー</th>
               <th>操作</th>
             </tr>
           </thead>
@@ -151,7 +130,6 @@ export const JournalAccountManager: React.FC = () => {
                 <td>{acc.name}</td>
                 <td>{acc.category}</td>
                 <td>{acc.showInEntry === false ? '非表示' : '表示'}</td>
-                <td>{acc.includeInSummary === false ? '含めない' : '含める'}</td>
                 <td>
                   <button className="btn btn-sm btn-outline-primary" onClick={() => handleEditClick(acc)}>編集</button>
                 </td>

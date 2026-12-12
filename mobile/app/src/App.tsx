@@ -6,7 +6,6 @@ import {
   fetchProfitLoss,
   fetchBalanceSheet,
   formatDateLocal,
-  filterSummaryIncludedRows,
 } from "@asset-simulator/shared";
 import type { ProfitLossView, BalanceSheetView, CalendarJournalEntry } from "@asset-simulator/shared";
 import "./App.css";
@@ -61,7 +60,6 @@ const defaults = getDefaultDates();
 
 function App() {
   const { session, client, setSession, refreshSession, signOut } = useAuthStore();
-  const journalAccounts = useFinancialStore((s) => s.journalAccounts);
   const fetchJournalAccounts = useFinancialStore((s) => s.fetchJournalAccounts);
   const fetchRegularJournalEntries = useFinancialStore((s) => s.fetchRegularJournalEntries);
   const fetchEvents = useEventsStore((s) => s.fetchEvents);
@@ -151,17 +149,11 @@ function App() {
     return revenue - expense;
   }, [plRows]);
 
-  // サマリーに含めない設定（変動資産等）の勘定科目を BS 集計から除外
-  const bsRowsForSummary = useMemo(
-    () => filterSummaryIncludedRows(bsRows, journalAccounts),
-    [bsRows, journalAccounts]
-  );
-
   const netAssets = useMemo(() => {
-    const assets = bsRowsForSummary.filter((r) => r.category === "Asset").reduce((s, r) => s + r.sumAmount, 0);
-    const liabilities = bsRowsForSummary.filter((r) => r.category === "Liability").reduce((s, r) => s + r.sumAmount, 0);
+    const assets = bsRows.filter((r) => r.category === "Asset").reduce((s, r) => s + r.sumAmount, 0);
+    const liabilities = bsRows.filter((r) => r.category === "Liability").reduce((s, r) => s + r.sumAmount, 0);
     return assets - liabilities;
-  }, [bsRowsForSummary]);
+  }, [bsRows]);
 
   // 支出目標（月次）の対象期間。ダッシュボードの月次指定期間と同期する:
   // 月単位プリセット選択中は表示中の期間そのもの、それ以外は期間設定（開始日・休日ずらし）に基づく現在の月次期間。
@@ -240,7 +232,7 @@ function App() {
               isExpanded={isNetAssetsOpen}
             />
             {isNetAssetsOpen && (
-              <BalanceSheetCard appliedAsOfDate={bsAsOfDate} rows={bsRowsForSummary} onApply={(d) => setBsAsOfDate(d)} />
+              <BalanceSheetCard appliedAsOfDate={bsAsOfDate} rows={bsRows} onApply={(d) => setBsAsOfDate(d)} />
             )}
 
           </>

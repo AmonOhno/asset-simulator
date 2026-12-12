@@ -111,7 +111,8 @@ Given/When/Then 形式。特記のない限り desktop・mobile 双方で確認�
 | 4 | 勘定科目未登録 | (mobile) 名称+カテゴリを入力し「勘定科目を追加」 | 一覧に反映される |
 | 5 | 既存勘定科目 | (mobile) 「削除」ボタンを押す | `deleteJournalAccount` が呼ばれ一覧から消える（desktop には削除ボタンがない） |
 | 6 | 勘定科目一覧 | カテゴリ別に確認 | Asset/Liability/Equity/Revenue/Expense ごとに正しく分類表示される |
-| 7 | 株など変動資産の勘定科目 | (desktop) 「サマリー（貸借対照表）に含める」チェックを外して保存 / (mobile) 追加時にチェックを外す、または一覧の「サマリーから除外」ボタンを押す | `includeInSummary: false` で保存され、一覧に「含めない」（desktop）／「サマリー対象外」（mobile）と表示される |
+| 7 | あまり使わない勘定科目 | (desktop) 「取引入力の選択肢に表示する」チェックを外して保存 / (mobile) 一覧の目のアイコンを押す、または追加時にスイッチをオフにする | `showInEntry: false`（DB は `include_in_summary = false`）で保存され、一覧に「非表示」（desktop）／斜線入りの目・薄い名前（mobile）で表示される |
+| 8 | `showInEntry: false` の勘定科目がある | 仕訳・定期取引の入力画面で借方/貸方の選択肢を開く | 当該科目は選択肢に出ない。ただし編集中の取引で選択済みの場合は表示される（`selectableEntryAccounts`） |
 
 ### 2.3 仕訳入力
 
@@ -148,7 +149,7 @@ Given/When/Then 形式。特記のない限り desktop・mobile 双方で確認�
 | 3 | (desktop) PL の期間を変更 | — | BS の基準日が期間の終了日に自動同期する（`handleDateRangeChange`） |
 | 4 | (mobile) `PeriodSelector` で期間変更 | — | `handleDashboardPeriodChange` で PL 期間・BS 基準日が同時更新される |
 | 5 | ダッシュボード表示 | 資産・負債・収益・費用のいずれかにデータがない | 「項目がありません」（desktop）や空データ扱い（mobile）で崩れずに表示される |
-| 6 | `includeInSummary: false` の勘定科目（変動資産）に残高がある | ダッシュボードの BS（貸借対照表）を表示する | 当該勘定科目は明細・合計（資産合計/純資産合計等）から除外される（`filterSummaryIncludedRows`）。PL（損益計算書）には影響しない |
+| 6 | `showInEntry: false` の勘定科目に残高がある | ダッシュボードの BS（貸借対照表）を表示する | 入力時の表示設定に関係なく、すべての勘定科目が明細・合計に含まれる |
 
 ### 2.6 定期取引
 

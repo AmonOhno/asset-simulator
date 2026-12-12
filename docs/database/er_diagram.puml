@@ -19,7 +19,6 @@ entity "journal_accounts" as journal_accounts {
   * category : string
   * balance : numeric
   * include_in_summary : boolean
-  * show_in_entry : boolean
   * user_id : uuid <<FK>>
   --
   created_at : timestamp

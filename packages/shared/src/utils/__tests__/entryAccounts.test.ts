@@ -2,7 +2,7 @@ import { selectableEntryAccounts } from '../entryAccounts';
 import type { JournalAccount } from '../../types/common';
 
 const acc = (id: string, showInEntry?: boolean): JournalAccount =>
-  ({ id, name: id, category: 'Expense', balance: 0, includeInSummary: true, showInEntry, user_id: 'u' }) as JournalAccount;
+  ({ id, name: id, category: 'Expense', balance: 0, showInEntry, user_id: 'u' }) as JournalAccount;
 
 describe('selectableEntryAccounts', () => {
   const accounts = [acc('a', true), acc('b', false), acc('c', undefined), acc('d', false)];

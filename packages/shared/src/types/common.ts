@@ -46,7 +46,6 @@ export interface JournalAccount {
   name: string;
   category: AccountCategory;
   balance: number;
-  includeInSummary: boolean; // 貸借対照表サマリーに含めるか（false: 変動資産等をサマリー集計から除外）
   showInEntry: boolean; // 取引入力の選択肢に表示するか（false: 選択肢から外す。集計には影響しない）
   user_id: string; // ユーザーID
 }
