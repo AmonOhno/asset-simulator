@@ -21,7 +21,6 @@ import { PanelButton } from "@mobile-components/PanelButton";
 import { CommonButton } from "@mobile-components/CommonButton";
 import { Dialog } from "@mobile-components/Dialog";
 import { PeriodSelector } from "@mobile-components/PeriodSelector";
-import { TextInput } from "@mobile-components/TextInput";
 import { BottomNavigation, MaterialIcon, materialIconPaths, type BottomNavigationItem } from "@mobile-components/BottomNavigation";
 import { computePeriodRange, DEFAULT_PERIOD_SETTINGS, type PeriodPreset, type PeriodSettings } from "@mobile-components/periodSelector.utils";
 import LoginScreen from "./LoginScreen";
@@ -47,26 +46,6 @@ function getDefaultDates() {
 }
 
 const defaults = getDefaultDates();
-
-const MEMO_STORAGE_PREFIX = "asset-simulator:memo:";
-
-// メモは DB に保存せず端末の localStorage に置く。
-// プライベートブラウズ等で localStorage が使えない環境では、画面内の保持だけに退避する。
-function readStoredMemo(userId: string): string {
-  try {
-    return localStorage.getItem(MEMO_STORAGE_PREFIX + userId) ?? "";
-  } catch {
-    return "";
-  }
-}
-
-function writeStoredMemo(userId: string, value: string) {
-  try {
-    localStorage.setItem(MEMO_STORAGE_PREFIX + userId, value);
-  } catch {
-    // 保存できない環境では復元を諦める
-  }
-}
 
 function App() {
   const { session, client, setSession, refreshSession, signOut } = useAuthStore();
@@ -125,24 +104,6 @@ function App() {
   // 各パネルのサマリーリストの表示/非表示
   const [isProfitOpen, setIsProfitOpen] = useState(false);
   const [isNetAssetsOpen, setIsNetAssetsOpen] = useState(false);
-
-  // タブ配下ではなくヘッダーに置くメモ。ユーザー単位で localStorage に保持する。
-  const userId = session?.user?.id ?? null;
-  const [memo, setMemo] = useState(() => (userId ? readStoredMemo(userId) : ""));
-
-  // ログイン・ユーザー切り替えでメモを読み直す（レンダー中の state リセットパターン）
-  const [memoUserId, setMemoUserId] = useState(userId);
-  if (memoUserId !== userId) {
-    setMemoUserId(userId);
-    setMemo(userId ? readStoredMemo(userId) : "");
-  }
-
-  // 保存は入力時のみ。memo を依存に持つ effect で保存すると、
-  // ユーザー切り替え直後に前ユーザーのメモで上書きしてしまう。
-  const handleMemoChange = (value: string) => {
-    setMemo(value);
-    if (userId) writeStoredMemo(userId, value);
-  };
 
   // PL/BS ビューはサーバー集計を取得（日付変更・取引登録時に再取得）
   useEffect(() => {
@@ -312,19 +273,6 @@ function App() {
           <h1 style={{ margin: 0, fontSize: "1.125rem", fontWeight: 500, letterSpacing: "0.0075em", color: "var(--mui-palette-text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", flex: 1, minWidth: 0 }}>取引管理ダッシュボード</h1>
           <CommonButton label="ログアウト" sizeVariant="M" colorVariant="secondary" onClick={signOut} />
         </div>
-        {/* メモはタブ配下ではなくヘッダーに置き、タブを切り替えても表示と入力内容を保つ */}
-        <label style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: 12, color: "var(--mui-palette-text-secondary)", flexShrink: 0 }}>メモ</span>
-          <span style={{ flex: 1, minWidth: 0 }}>
-            <TextInput
-              placeholder="この端末にのみ保存されます"
-              sizeVariant="Full"
-              fontSize="S"
-              value={memo}
-              onChange={handleMemoChange}
-            />
-          </span>
-        </label>
       </header>
       <div style={{ flex: 1, overflowY: "auto", padding: 20 }}>
         {/*
