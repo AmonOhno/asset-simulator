@@ -1,10 +1,13 @@
 import type { CSSProperties } from "react";
+import { OutlinedField } from "./OutlinedField";
 
 type SizeVariant = "S" | "M" | "L" | "Full";
 type FontSizeVariant = "S" | "M" | "L";
 
 interface TextInputProps {
-  placeholder: string;
+  /** 枠線上に表示するラベル（MUI TextField の label） */
+  label?: string;
+  placeholder?: string;
   sizeVariant?: SizeVariant;
   fontSize?: FontSizeVariant;
   value: string;
@@ -21,9 +24,9 @@ const sizeWidthMap: Record<SizeVariant, string> = {
 
 const sizeHeightMap: Record<SizeVariant, string> = {
   S: "32px",
-  M: "44px",
+  M: "48px",
   L: "56px",
-  Full: "44px",
+  Full: "48px",
 };
 
 const fontSizeMap: Record<FontSizeVariant, number> = {
@@ -36,7 +39,7 @@ const styles = {
   input: {
     fontSize: 16,
     padding: "0 12px",
-    borderRadius: 8,
+    borderRadius: 4,
     border: "1px solid var(--mui-palette-outlined-border)",
     boxSizing: "border-box",
     color: "var(--mui-palette-text-primary)",
@@ -48,6 +51,7 @@ const styles = {
 };
 
 export function TextInput({
+  label,
   placeholder,
   sizeVariant = "Full",
   fontSize = "M",
@@ -57,12 +61,13 @@ export function TextInput({
 }: TextInputProps) {
   const inputStyle: CSSProperties = {
     ...styles.input,
-    width: sizeWidthMap[sizeVariant],
+    width: label ? "100%" : sizeWidthMap[sizeVariant],
     height: sizeHeightMap[sizeVariant],
     fontSize: fontSizeMap[fontSize],
   };
 
   return (
+    <OutlinedField label={label} width={sizeWidthMap[sizeVariant]}>
     <input
       type="text"
       placeholder={placeholder}
@@ -71,6 +76,8 @@ export function TextInput({
       onBlur={onBlur}
       style={inputStyle}
       className="text-input"
+      aria-label={label}
     />
+    </OutlinedField>
   );
 }

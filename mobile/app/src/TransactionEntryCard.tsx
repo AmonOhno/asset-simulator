@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useFinancialStore, fetchFrequentEntrySets, todayLocalString } from "@asset-simulator/shared";
 import type { CalendarJournalEntry, FrequentEntrySet } from "@asset-simulator/shared";
-import { Card, CardBodyMain } from "@mobile-components/Card";
 import { DateInput } from "@mobile-components/DateInput";
 import { TextInput } from "@mobile-components/TextInput";
 import { SelectInput } from "@mobile-components/SelectInput";
 import { NumericInput } from "@mobile-components/NumericInput";
 import { CommonButton } from "@mobile-components/CommonButton";
+import { useFeedback } from "@mobile-components/Feedback";
 
 interface TransactionEntryCardProps {
   selectedDate?: string | null;
@@ -17,6 +17,8 @@ interface TransactionEntryCardProps {
 }
 
 const PLACEHOLDER = { label: "選択してください", value: "" };
+
+const labelStyle = { fontSize: 14, color: "var(--mui-palette-text-secondary)" } as const;
 
 export default function TransactionEntryCard({
   selectedDate,
@@ -31,7 +33,7 @@ export default function TransactionEntryCard({
 
   const isEditMode = entry != null;
 
-  const [isExpanded, setIsExpanded] = useState(true);
+  const { notify } = useFeedback();
   const [date, setDate] = useState(
     () => entry?.date ?? selectedDate ?? todayLocalString()
   );
@@ -78,23 +80,23 @@ export default function TransactionEntryCard({
 
   const validate = () => {
     if (!date) {
-      alert("日付を入力してください");
+      notify("日付を入力してください");
       return false;
     }
     if (!description) {
-      alert("摘要を入力してください");
+      notify("摘要を入力してください");
       return false;
     }
     if (!debitAccountId) {
-      alert("借方勘定科目を選択してください");
+      notify("借方勘定科目を選択してください");
       return false;
     }
     if (!creditAccountId || creditAccountId === debitAccountId) {
-      alert("貸方勘定科目を選択してください（借方と異なる科目）");
+      notify("貸方勘定科目を選択してください（借方と異なる科目）");
       return false;
     }
     if (!amount) {
-      alert("金額を入力してください（0 以外）");
+      notify("金額を入力してください（0 以外）");
       return false;
     }
     return true;
@@ -108,6 +110,7 @@ export default function TransactionEntryCard({
       await addJournalEntry({ date, description, debitAccountId, creditAccountId, amount, user_id: "" });
       // 変更したリソースのみリフレッシュ（勘定科目の残高更新）
       await fetchJournalAccounts();
+      notify("取引を登録しました");
       onEntryAdded?.();
       setDescription("");
       setAmount(0);
@@ -115,7 +118,7 @@ export default function TransactionEntryCard({
       setCount((prev) => prev + 1);
     } catch (error) {
       console.error("Failed to register journal entry:", error);
-      alert("取引の登録に失敗しました。通信を確認してください。");
+      notify("取引の登録に失敗しました。通信を確認してください。");
     } finally {
       setSubmitting(false);
     }
@@ -137,126 +140,89 @@ export default function TransactionEntryCard({
       });
       // 変更したリソースのみリフレッシュ（勘定科目の残高更新）
       await fetchJournalAccounts();
+      notify("取引を更新しました");
       onEntryUpdated?.();
     } catch (error) {
       console.error("Failed to update journal entry:", error);
-      alert("取引の更新に失敗しました。通信を確認してください。");
+      notify("取引の更新に失敗しました。通信を確認してください。");
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <Card
-      title={isEditMode ? `${date} の取引編集` : `${date} の取引入力`}
-      subInfo={isEditMode ? undefined : `${count} 件登録済み`}
-      isExpanded={isExpanded}
-      onToggle={() => setIsExpanded((prev) => !prev)}
-    >
-      <CardBodyMain>
-        <div style={{ display: "grid", gap: 12 }}>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <DateInput value={date} onChange={setDate} sizeVariant="M" />
-            <TextInput
-              placeholder="摘要"
-              value={description}
-              onChange={setDescription}
-              sizeVariant="Full"
-            />
-          </div>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <div className="column" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <div style={{ fontSize: 14, textAlign: "left" }}>借方</div>
-              <SelectInput
-                options={accountOptions}
-                value={debitAccountId}
-                onChange={setDebitAccountId}
-                sizeVariant="S"
-              />
-            </div>
-            <div className="column" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <div style={{ fontSize: 14, textAlign: "left" }}>貸方</div>
-              <SelectInput
-                options={accountOptions}
-                value={creditAccountId}
-                onChange={setCreditAccountId}
-                sizeVariant="S"
-              />
-            </div>
-            <NumericInput
-              key={amountFieldKey}
-              value={amount}
-              unit="円"
-              placeholder="0"
-              allowNegative
-              onBlur={setAmount}
-              sizeVariant="M"
-            />
-          </div>
-          <CommonButton
-            label={
-              isEditMode
-                ? submitting
-                  ? "更新中..."
-                  : "更新"
-                : submitting
-                  ? "登録中..."
-                  : "登録"
-            }
-            sizeVariant="S"
-            onClick={isEditMode ? updateEntry : registerEntry}
-          />
-          {!isEditMode && suggestions.length > 0 && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <div style={{ fontSize: 13, color: "var(--mui-palette-text-secondary)", textAlign: "left" }}>よく使う入力</div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                {suggestions.map((s) => (
-                  <button
-                    key={`${s.isReturnTrip ? "return" : "frequent"}-${s.description}-${s.debitAccountId}-${s.creditAccountId}-${s.amount}`}
-                    type="button"
-                    onClick={() => applySuggestion(s)}
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "flex-start",
-                      gap: 2,
-                      padding: "6px 10px",
-                      borderRadius: 8,
-                      border: "1px solid var(--mui-palette-primary-main)",
-                      background: "rgba(var(--mui-palette-primary-mainChannel) / 0.08)",
-                      color: "var(--mui-palette-text-primary)",
-                      fontSize: 13,
-                      cursor: "pointer",
-                      textAlign: "left",
-                    }}
-                  >
-                    <span style={{ fontWeight: 600 }}>
-                      {s.isReturnTrip && (
-                        <span
-                          style={{
-                            marginRight: 4,
-                            padding: "0 4px",
-                            borderRadius: 4,
-                            background: "var(--mui-palette-primary-main)",
-                            color: "var(--mui-palette-primary-contrastText)",
-                            fontSize: 11,
-                          }}
-                        >
-                          帰り
-                        </span>
-                      )}
-                      {s.description} ¥{s.amount.toLocaleString()}
+    <div style={{ display: "grid", gap: 20 }}>
+      {!isEditMode && suggestions.length > 0 && (
+        <div style={{ display: "grid", gap: 8 }}>
+          <div style={labelStyle}>よく使う入力（タップで入力欄に反映）</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {suggestions.map((s) => (
+              <button
+                key={`${s.isReturnTrip ? "return" : "frequent"}-${s.description}-${s.debitAccountId}-${s.creditAccountId}-${s.amount}`}
+                type="button"
+                onClick={() => applySuggestion(s)}
+                style={{
+                  // MUI Chip（variant="outlined"・color="primary"）準拠
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "flex-start",
+                  gap: 2,
+                  padding: "6px 12px",
+                  borderRadius: 16,
+                  border: "1px solid var(--mui-palette-primary-main)",
+                  background: "rgba(var(--mui-palette-primary-mainChannel) / 0.08)",
+                  color: "var(--mui-palette-text-primary)",
+                  fontSize: 13,
+                  textAlign: "left",
+                }}
+              >
+                <span style={{ fontWeight: 500 }}>
+                  {s.isReturnTrip && (
+                    <span
+                      style={{
+                        marginRight: 4,
+                        padding: "0 6px",
+                        borderRadius: 8,
+                        background: "var(--mui-palette-primary-main)",
+                        color: "var(--mui-palette-primary-contrastText)",
+                        fontSize: 11,
+                      }}
+                    >
+                      帰り
                     </span>
-                    <span style={{ fontSize: 11, color: "var(--mui-palette-text-secondary)" }}>
-                      {accountNameById.get(s.debitAccountId) ?? "不明"} / {accountNameById.get(s.creditAccountId) ?? "不明"}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+                  )}
+                  {s.description} ¥{s.amount.toLocaleString()}
+                </span>
+                <span style={{ fontSize: 11, color: "var(--mui-palette-text-secondary)" }}>
+                  {accountNameById.get(s.debitAccountId) ?? "不明"} / {accountNameById.get(s.creditAccountId) ?? "不明"}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
-      </CardBodyMain>
-    </Card>
+      )}
+      <DateInput label="日付" value={date} onChange={setDate} sizeVariant="Full" />
+      <TextInput label="摘要" placeholder="例: コンビニ軽食" value={description} onChange={setDescription} sizeVariant="Full" />
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <SelectInput label="借方" options={accountOptions} value={debitAccountId} onChange={setDebitAccountId} sizeVariant="Full" />
+        <SelectInput label="貸方" options={accountOptions} value={creditAccountId} onChange={setCreditAccountId} sizeVariant="Full" />
+      </div>
+      <NumericInput
+        key={amountFieldKey}
+        label="金額"
+        value={amount}
+        unit="円"
+        placeholder="0"
+        allowNegative
+        onBlur={setAmount}
+        sizeVariant="Full"
+      />
+      <CommonButton
+        label={isEditMode ? (submitting ? "更新中..." : "更新") : submitting ? "登録中..." : "登録"}
+        sizeVariant="Full"
+        disabled={submitting}
+        onClick={isEditMode ? updateEntry : registerEntry}
+      />
+    </div>
   );
 }

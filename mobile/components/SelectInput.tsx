@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { OutlinedField } from "./OutlinedField";
 
 type SizeVariant = "S" | "M" | "L" | "Full";
 type FontSizeVariant = "S" | "M" | "L";
@@ -12,9 +13,9 @@ const sizeWidthMap: Record<SizeVariant, string> = {
 
 const sizeHeightMap: Record<SizeVariant, string> = {
   S: "32px",
-  M: "44px",
+  M: "48px",
   L: "56px",
-  Full: "44px",
+  Full: "48px",
 };
 
 const fontSizeMap: Record<FontSizeVariant, number> = {
@@ -34,6 +35,8 @@ interface SelectInputProps {
   onChange: (value: string) => void;
   sizeVariant?: SizeVariant;
   fontSize?: FontSizeVariant;
+  /** 枠線上に表示するラベル（MUI TextField select の label） */
+  label?: string;
   /** label の htmlFor と紐づける場合に指定 */
   id?: string;
 }
@@ -45,7 +48,7 @@ const styles = {
   } satisfies CSSProperties,
   select: {
     padding: "0 36px 0 12px",
-    borderRadius: 8,
+    borderRadius: 4,
     border: "1px solid var(--mui-palette-outlined-border)",
     boxSizing: "border-box",
     width: "100%",
@@ -83,7 +86,7 @@ function ChevronDownIcon() {
   );
 }
 
-export function SelectInput({ options, value, onChange, sizeVariant = "Full", fontSize = "M", id }: SelectInputProps) {
+export function SelectInput({ options, value, onChange, sizeVariant = "Full", fontSize = "M", id, label }: SelectInputProps) {
   const wrapperStyle: CSSProperties = {
     ...styles.wrapper,
     width: sizeWidthMap[sizeVariant],
@@ -96,12 +99,14 @@ export function SelectInput({ options, value, onChange, sizeVariant = "Full", fo
   };
 
   return (
-    <div style={wrapperStyle}>
+    <OutlinedField label={label} width={sizeWidthMap[sizeVariant]}>
+    <div style={label ? { ...wrapperStyle, width: "100%" } : wrapperStyle}>
       <select
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         style={selectStyle}
+        aria-label={label}
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>
@@ -111,5 +116,6 @@ export function SelectInput({ options, value, onChange, sizeVariant = "Full", fo
       </select>
       <ChevronDownIcon />
     </div>
+    </OutlinedField>
   );
 }

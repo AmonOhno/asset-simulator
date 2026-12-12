@@ -10,13 +10,16 @@ import {
 } from "@asset-simulator/shared";
 import type { Goal, GoalPeriod } from "@asset-simulator/shared";
 import type { PeriodRange } from "@mobile-components/periodSelector.utils";
-import { Card, CardBodyHead, CardBodyMain } from "@mobile-components/Card";
 import { SelectInput } from "@mobile-components/SelectInput";
 import { MultiSelectInput } from "@mobile-components/MultiSelectInput";
 import { NumericInput } from "@mobile-components/NumericInput";
 import { TextInput } from "@mobile-components/TextInput";
 import { CommonButton } from "@mobile-components/CommonButton";
 import { Dialog } from "@mobile-components/Dialog";
+import { Section } from "@mobile-components/Section";
+import { List, ListEmpty } from "@mobile-components/List";
+import { OverflowMenu } from "@mobile-components/OverflowMenu";
+import { useFeedback } from "@mobile-components/Feedback";
 
 const periodOptions: { label: string; value: GoalPeriod }[] = [
   { label: "日次", value: "day" },
@@ -51,7 +54,7 @@ export function GoalCard({ monthRange, refreshSignal }: GoalCardProps) {
   const updateGoal = useFinancialStore((s) => s.updateGoal);
   const deleteGoal = useFinancialStore((s) => s.deleteGoal);
 
-  const [isExpanded, setIsExpanded] = useState(true);
+  const { notify, confirm } = useFeedback();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   // 編集中の目標。null の場合は新規作成
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
@@ -124,11 +127,11 @@ export function GoalCard({ monthRange, refreshSignal }: GoalCardProps) {
 
   const saveGoal = async () => {
     if (accountIds.length === 0) {
-      alert("対象の勘定科目を1つ以上選択してください");
+      notify("対象の勘定科目を1つ以上選択してください");
       return;
     }
     if (!amount || amount <= 0) {
-      alert("目標金額を正しく入力してください");
+      notify("目標金額を正しく入力してください");
       return;
     }
 
@@ -145,160 +148,146 @@ export function GoalCard({ monthRange, refreshSignal }: GoalCardProps) {
       } else {
         await addGoal({ name, accountIds, period, amount, userId: "" });
       }
+      notify("支出目標を保存しました");
       closeDialog();
     } catch (error) {
       console.error("Failed to save goal:", error);
-      alert(`支出目標の保存に失敗しました。${describeSupabaseError(error)}`);
+      notify(`支出目標の保存に失敗しました。${describeSupabaseError(error)}`);
     } finally {
       setBusy(false);
     }
   };
 
   const removeGoal = async (goal: Goal) => {
-    if (!window.confirm(`「${formatGoalLabel(goal, accountName)}」を削除しますか?`)) return;
+    const ok = await confirm({
+      title: `「${formatGoalLabel(goal, accountName)}」を削除しますか？`,
+      confirmLabel: "削除",
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await deleteGoal(goal);
     } catch (error) {
       console.error("Failed to delete goal:", error);
-      alert(`支出目標の削除に失敗しました。${describeSupabaseError(error)}`);
+      notify(`支出目標の削除に失敗しました。${describeSupabaseError(error)}`);
     }
   };
 
   return (
     <>
-      <Card
-        title="支出目標管理"
-        subInfo={`${goals.length} 件設定されています`}
-        isExpanded={isExpanded}
-        onToggle={() => setIsExpanded((prev) => !prev)}
+      <Section
+        title="支出目標"
+        action={<CommonButton label="＋ 追加" colorVariant="text" sizeVariant="S" onClick={() => openDialog()} />}
+        disablePadding
       >
-        <CardBodyHead>
-          <CommonButton label="目標を設定" onClick={() => openDialog()} />
-        </CardBodyHead>
-        <CardBodyMain>
-          <div style={{ display: "grid", gap: 8 }}>
-            {goals.length === 0 && (
-              <div style={{ color: "var(--mui-palette-text-secondary)", fontSize: 14 }}>設定された支出目標はありません。</div>
-            )}
-            {goals.map((goal) => {
-              const { actual, percent, overBudget, diff } = computeGoalProgress(
-                goal,
-                actualByAccount[goal.period] ?? {}
-              );
-              const periodText =
-                goal.period === "month" ? `${monthRange.startDate} 〜 ${monthRange.endDate}` : todayLocalString();
-              const targetNames = goal.accountIds.map((id) => accountName[id] ?? id);
-              return (
+        <List flat>
+          {goals.length === 0 && <ListEmpty>設定された支出目標はありません。「＋ 追加」から設定できます。</ListEmpty>}
+          {goals.map((goal, index) => {
+            const { actual, percent, overBudget, diff } = computeGoalProgress(goal, actualByAccount[goal.period] ?? {});
+            const periodText =
+              goal.period === "month" ? `${monthRange.startDate} 〜 ${monthRange.endDate}` : todayLocalString();
+            const targetNames = goal.accountIds.map((id) => accountName[id] ?? id);
+            return (
+              <li
+                key={goal.id}
+                style={{
+                  position: "relative",
+                  borderBottom: index === goals.length - 1 ? "none" : "1px solid var(--mui-palette-divider)",
+                }}
+              >
+                {/* ⋮ メニューはタップ領域と入れ子にしない */}
+                <div style={{ position: "absolute", top: 6, right: 8 }}>
+                  <OverflowMenu
+                    label={`${formatGoalLabel(goal, accountName)} の操作`}
+                    items={[
+                      { label: "編集", onClick: () => openDialog(goal) },
+                      { label: "削除", onClick: () => removeGoal(goal), destructive: true },
+                    ]}
+                  />
+                </div>
                 <div
-                  key={goal.id}
-                  style={{
-                    display: "grid",
-                    gap: 6,
-                    padding: "10px 12px",
-                    border: "1px solid var(--mui-palette-divider)",
-                    borderRadius: 8,
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => openDialog(goal)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      openDialog(goal);
+                    }
                   }}
+                  style={{ display: "grid", gap: 6, padding: "12px 16px", cursor: "pointer" }}
                 >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-                      <span
-                        style={{
-                          fontWeight: 700,
-                          fontSize: 14,
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {formatGoalLabel(goal, accountName)}
-                      </span>
-                      <span
-                        style={{
-                          flexShrink: 0,
-                          fontSize: 11,
-                          fontWeight: 600,
-                          padding: "2px 8px",
-                          borderRadius: 999,
-                          ...periodBadgeStyle[goal.period],
-                        }}
-                      >
-                        {periodLabel[goal.period]}
-                      </span>
-                    </div>
-                    <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-                      <CommonButton
-                        label="編集"
-                        sizeVariant="S"
-                        fontSize="S"
-                        colorVariant="secondary"
-                        onClick={() => openDialog(goal)}
-                      />
-                      <CommonButton
-                        label="削除"
-                        sizeVariant="S"
-                        fontSize="S"
-                        colorVariant="secondary"
-                        onClick={() => removeGoal(goal)}
-                      />
-                    </div>
-                  </div>
-                  {/* 対象科目が複数の場合、合計の内訳が分かるよう科目名を並べて表示する */}
-                  <div style={{ fontSize: 12, color: "var(--mui-palette-text-secondary)" }}>
-                    対象科目（{targetNames.length} 件）: {targetNames.join(" / ")}
-                  </div>
-                  <div style={{ fontSize: 12, color: "var(--mui-palette-text-secondary)" }}>対象期間: {periodText}</div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <div style={{ flex: 1, height: 6, borderRadius: 3, background: "var(--mui-palette-divider)", overflow: "hidden" }}>
-                      <div
-                        style={{
-                          width: `${Math.min(percent, 100)}%`,
-                          height: "100%",
-                          background: overBudget ? "var(--mui-palette-error-main)" : "var(--mui-palette-primary-main)",
-                        }}
-                      />
-                    </div>
-                    <div
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, minHeight: 28, paddingRight: 40 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                    <span style={{ fontSize: "1rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {formatGoalLabel(goal, accountName)}
+                    </span>
+                    <span
                       style={{
+                        // MUI Chip（size="small"）準拠
+                        flexShrink: 0,
                         fontSize: 12,
-                        fontWeight: 600,
-                        color: overBudget ? "var(--mui-palette-error-main)" : "var(--mui-palette-text-secondary)",
-                        whiteSpace: "nowrap",
+                        lineHeight: "24px",
+                        padding: "0 8px",
+                        borderRadius: 12,
+                        ...periodBadgeStyle[goal.period],
                       }}
                     >
-                      {percent}%
-                    </div>
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 12 }}>
-                    <span style={{ color: "var(--mui-palette-text-secondary)" }}>
-                      実績合計 ¥{actual.toLocaleString()} / 目標 ¥{goal.amount.toLocaleString()}
-                    </span>
-                    <span style={{ fontWeight: 600, color: overBudget ? "var(--mui-palette-error-main)" : "var(--mui-palette-success-main)" }}>
-                      {overBudget ? `¥${diff.toLocaleString()} 超過` : `残り ¥${diff.toLocaleString()}`}
+                      {periodLabel[goal.period]}
                     </span>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        </CardBodyMain>
-      </Card>
-
+                {/* 対象科目が複数の場合、合計の内訳が分かるよう科目名を並べて表示する */}
+                <div style={{ fontSize: "0.875rem", color: "var(--mui-palette-text-secondary)", }}>
+                  対象科目（{targetNames.length} 件）: {targetNames.join(" / ")}
+                  <br />
+                  対象期間: {periodText}
+                </div>
+                {/* MUI LinearProgress（determinate）準拠 */}
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <div
+                    role="progressbar"
+                    aria-valuenow={percent}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    style={{ flex: 1, height: 4, borderRadius: 2, background: overBudget ? "rgba(var(--mui-palette-error-mainChannel) / 0.24)" : "rgba(var(--mui-palette-primary-mainChannel) / 0.24)", overflow: "hidden" }}
+                  >
+                    <div
+                      style={{
+                        width: `${Math.min(percent, 100)}%`,
+                        height: "100%",
+                        background: overBudget ? "var(--mui-palette-error-main)" : "var(--mui-palette-primary-main)",
+                      }}
+                    />
+                  </div>
+                  <span style={{ fontSize: 12, fontWeight: 500, color: overBudget ? "var(--mui-palette-error-main)" : "var(--mui-palette-text-secondary)" }}>
+                    {percent}%
+                  </span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", fontSize: 12 }}>
+                  <span style={{ color: "var(--mui-palette-text-secondary)" }}>
+                    実績 ¥{actual.toLocaleString()} / 目標 ¥{goal.amount.toLocaleString()}
+                  </span>
+                  <span style={{ fontWeight: 500, color: overBudget ? "var(--mui-palette-error-main)" : "var(--mui-palette-success-main)" }}>
+                    {overBudget ? `¥${diff.toLocaleString()} 超過` : `残り ¥${diff.toLocaleString()}`}
+                  </span>
+                </div>
+                </div>
+              </li>
+            );
+          })}
+        </List>
+      </Section>
       <Dialog isOpen={isDialogOpen} onClose={closeDialog} title={editingGoal ? "支出目標の編集" : "支出目標の設定"}>
-        <div style={{ display: "grid", gap: 16 }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <div style={{ fontSize: 14, textAlign: "left" }}>目標名（任意）</div>
-            <TextInput
-              placeholder="例: 食まわり合計"
-              value={name}
-              onChange={setName}
-              sizeVariant="Full"
-            />
-            <div style={{ fontSize: 12, color: "var(--mui-palette-text-secondary)", textAlign: "left" }}>
+        <div style={{ display: "grid", gap: 20 }}>
+          <div style={{ display: "grid", gap: 4 }}>
+            <TextInput label="目標名（任意）" placeholder="例: 食まわり合計" value={name} onChange={setName} sizeVariant="Full" />
+            <div style={{ margin: "0 14px", fontSize: 12, color: "var(--mui-palette-text-secondary)" }}>
               未入力の場合は対象科目名から自動で表示します。
             </div>
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <div style={{ fontSize: 14, textAlign: "left" }}>
+          <div style={{ display: "grid", gap: 4 }}>
+            <div style={{ fontSize: 14, color: "var(--mui-palette-text-secondary)" }}>
               対象の勘定科目（複数選択可・{accountIds.length} 件選択中）
             </div>
             <MultiSelectInput
@@ -308,31 +297,20 @@ export function GoalCard({ monthRange, refreshSignal }: GoalCardProps) {
               sizeVariant="M"
               emptyMessage="費用科目が登録されていません"
             />
-            <div style={{ fontSize: 12, color: "var(--mui-palette-text-secondary)", textAlign: "left" }}>
+            <div style={{ margin: "0 14px", fontSize: 12, color: "var(--mui-palette-text-secondary)" }}>
               選択した科目の実績を合計して目標と比較します。
             </div>
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <div style={{ fontSize: 14, textAlign: "left" }}>期間</div>
-            <SelectInput
-              options={periodOptions}
-              value={period}
-              onChange={(v) => setPeriod(v as GoalPeriod)}
-              sizeVariant="S"
-            />
+          <div style={{ display: "grid", gap: 4 }}>
+            <SelectInput label="期間" options={periodOptions} value={period} onChange={(v) => setPeriod(v as GoalPeriod)} sizeVariant="Full" />
+            <div style={{ margin: "0 14px", fontSize: 12, color: "var(--mui-palette-text-secondary)" }}>
+              {period === "month"
+                ? `対象期間: ${monthRange.startDate} 〜 ${monthRange.endDate}（PL/BS の期間指定と同期）`
+                : `対象期間: 当日（${todayLocalString()}）`}
+            </div>
           </div>
-          <div style={{ fontSize: 12, color: "var(--mui-palette-text-secondary)", textAlign: "left" }}>
-            {period === "month"
-              ? `対象期間: ${monthRange.startDate} 〜 ${monthRange.endDate}（ダッシュボードの月次指定期間と同期）`
-              : `対象期間: 当日（${todayLocalString()}）`}
-          </div>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <NumericInput value={amount} unit="円" onBlur={setAmount} sizeVariant="M" />
-          </div>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "flex-end" }}>
-            <CommonButton label="キャンセル" colorVariant="secondary" onClick={closeDialog} />
-            <CommonButton label={busy ? "保存中..." : "保存"} onClick={saveGoal} />
-          </div>
+          <NumericInput label="目標金額" value={amount} unit="円" onBlur={setAmount} sizeVariant="Full" />
+          <CommonButton label={busy ? "保存中..." : "保存"} sizeVariant="Full" disabled={busy} onClick={saveGoal} />
         </div>
       </Dialog>
     </>

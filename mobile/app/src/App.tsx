@@ -18,14 +18,26 @@ import { GoalCard } from "./GoalCard";
 import { ProfitLossStatementCard } from "./ProfitLossStatementCard";
 import { BalanceSheetCard } from "./BalanceSheetCard";
 import { PanelButton } from "@mobile-components/PanelButton";
-import { CommonButton } from "@mobile-components/CommonButton";
 import { Dialog } from "@mobile-components/Dialog";
+import { Section } from "@mobile-components/Section";
+import { TopAppBar } from "@mobile-components/TopAppBar";
+import { OverflowMenu } from "@mobile-components/OverflowMenu";
+import { Fab } from "@mobile-components/Fab";
+import { FeedbackProvider } from "@mobile-components/Feedback";
 import { PeriodSelector } from "@mobile-components/PeriodSelector";
 import { BottomNavigation, MaterialIcon, materialIconPaths, type BottomNavigationItem } from "@mobile-components/BottomNavigation";
 import { computePeriodRange, DEFAULT_PERIOD_SETTINGS, type PeriodPreset, type PeriodSettings } from "@mobile-components/periodSelector.utils";
 import LoginScreen from "./LoginScreen";
 
 type TabId = "transaction" | "pl-bs" | "recurring" | "accounts";
+
+/** トップアプリバーに表示する画面名 */
+const tabTitle: Record<TabId, string> = {
+  transaction: "取引",
+  "pl-bs": "PL/BS",
+  recurring: "定期取引",
+  accounts: "勘定科目",
+};
 
 const tabs: BottomNavigationItem<TabId>[] = [
   { value: "transaction", label: "取引", icon: <MaterialIcon path={materialIconPaths.calendarMonth} /> },
@@ -87,6 +99,11 @@ function App() {
   }, [session, fetchEvents, fetchJournalAccounts, fetchRegularJournalEntries]);
 
   const [activeTab, setActiveTab] = useState<TabId>("transaction");
+  // タブを切り替えたら先頭から表示する（スクロール領域は全タブ共通のため）
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    scrollRef.current?.scrollTo(0, 0);
+  }, [activeTab]);
   const [entryDialogDate, setEntryDialogDate] = useState<string | null>(null);
   const [editingEntry, setEditingEntry] = useState<CalendarJournalEntry | null>(null);
   const [entriesVersion, setEntriesVersion] = useState(0);
@@ -161,6 +178,14 @@ function App() {
     setBsAsOfDate(endDate);
   };
 
+  // 取引タブで選択中の日付（FAB「取引を追加」の初期日付に使う）
+  const [selectedDate, setSelectedDate] = useState(defaults.bsAsOf);
+
+  const openNewEntryDialog = (date: string) => {
+    setEditingEntry(null);
+    setEntryDialogDate(date);
+  };
+
   const handleDateDoubleClick = (date: string) => {
     setEditingEntry(null);
     setEntryDialogDate(date);
@@ -183,19 +208,9 @@ function App() {
         return <GoalCard monthRange={goalMonthRange} refreshSignal={entriesVersion} />;
       case "pl-bs":
         return (
-          <div style={{ display: "grid", gap: 16 }}>
-            {/* ダッシュボード最上部の期間指定（PL 期間・BS 基準日を一括同期） */}
-            <div
-              style={{
-                width: "100%",
-                maxWidth: 358,
-                borderRadius: 12,
-                background: "var(--mui-palette-background-paper)",
-                boxShadow: "var(--mui-shadows-1)",
-                boxSizing: "border-box",
-                padding: 20,
-              }}
-            >
+          <>
+            {/* 期間指定（PL 期間・BS 基準日を一括同期）。PL の内訳はこの期間で集計する */}
+            <Section title="期間">
               <PeriodSelector
                 range={{ startDate: plStartDate, endDate: plEndDate }}
                 onChange={(r) => handleDashboardPeriodChange(r.startDate, r.endDate)}
@@ -204,53 +219,33 @@ function App() {
                 settings={periodSettings}
                 onSettingsChange={setPeriodSettings}
               />
-            </div>
+            </Section>
 
-            {/* 純利益パネル: パネルボタン → 収益・費用サマリーリスト */}
-            <div style={{ display: "grid", gap: 16 }}>
-              <PanelButton
-                title="当期純利益"
-                value={`¥${profit.toLocaleString()}`}
-                subText={`${plStartDate} 〜 ${plEndDate}`}
-                onClick={() => setIsProfitOpen((prev) => !prev)}
-                isExpanded={isProfitOpen}
-              />
-              {/* サマリーリストは常時マウントし表示のみ切り替える（期間セレクターのマウント時リセットを防ぐ） */}
-              <div style={{ display: isProfitOpen ? "block" : "none" }}>
-                <ProfitLossStatementCard
-                  appliedStartDate={plStartDate}
-                  appliedEndDate={plEndDate}
-                  rows={plRows}
-                  onApply={(s, e) => { setPlStartDate(s); setPlEndDate(e); }}
-                  preset={periodPreset}
-                  onPresetChange={setPeriodPreset}
-                  settings={periodSettings}
-                  onSettingsChange={setPeriodSettings}
-                />
-              </div>
-            </div>
+            {/* 純利益パネル: タップで収益・費用の内訳を開閉 */}
+            <PanelButton
+              title="当期純利益"
+              value={`¥${profit.toLocaleString()}`}
+              subText={`${plStartDate} 〜 ${plEndDate}`}
+              onClick={() => setIsProfitOpen((prev) => !prev)}
+              isExpanded={isProfitOpen}
+            />
+            {isProfitOpen && <ProfitLossStatementCard rows={plRows} />}
 
-            {/* 純資産パネル: パネルボタン → 資産・負債サマリーリスト */}
-            <div style={{ display: "grid", gap: 16 }}>
-              <PanelButton
-                title="純資産合計"
-                value={`¥${netAssets.toLocaleString()}`}
-                subText={`基準日: ${bsAsOfDate}`}
-                onClick={() => setIsNetAssetsOpen((prev) => !prev)}
-                isExpanded={isNetAssetsOpen}
-              />
-              {isNetAssetsOpen && (
-                <BalanceSheetCard
-                  appliedAsOfDate={bsAsOfDate}
-                  rows={bsRowsForSummary}
-                  onApply={(d) => setBsAsOfDate(d)}
-                />
-              )}
-            </div>
+            {/* 純資産パネル: タップで資産・負債の内訳を開閉 */}
+            <PanelButton
+              title="純資産合計"
+              value={`¥${netAssets.toLocaleString()}`}
+              subText={`基準日: ${bsAsOfDate}`}
+              onClick={() => setIsNetAssetsOpen((prev) => !prev)}
+              isExpanded={isNetAssetsOpen}
+            />
+            {isNetAssetsOpen && (
+              <BalanceSheetCard appliedAsOfDate={bsAsOfDate} rows={bsRowsForSummary} onApply={(d) => setBsAsOfDate(d)} />
+            )}
 
-            {/* 支出目標パネル: 勘定科目ごと・日次/月次の支出目標を設定・進捗確認（月次はダッシュボードの月次指定期間と同期） */}
+            {/* 支出目標（月次はダッシュボードの月次指定期間と同期） */}
             <GoalCard monthRange={goalMonthRange} refreshSignal={entriesVersion} />
-          </div>
+          </>
         );
       case "recurring":
         return <RecurringTransactionCard />;
@@ -266,58 +261,60 @@ function App() {
   }
 
   return (
-    <main style={{ display: "flex", flexDirection: "column", height: "100dvh", overflow: "hidden", background: "var(--mui-palette-background-default)", color: "var(--mui-palette-text-primary)" }}>
-      {/* MUI AppBar（color="inherit"・elevation 1）相当のヘッダー */}
-      <header style={{ flexShrink: 0, display: "flex", flexDirection: "column", padding: "10px 16px", background: "var(--mui-palette-background-paper)", boxShadow: "var(--mui-shadows-1)", position: "relative", zIndex: 1, gap: 8 }}>
-        <div style={{ display: "flex", flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-          <h1 style={{ margin: 0, fontSize: "1.125rem", fontWeight: 500, letterSpacing: "0.0075em", color: "var(--mui-palette-text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", flex: 1, minWidth: 0 }}>取引管理ダッシュボード</h1>
-          <CommonButton label="ログアウト" sizeVariant="M" colorVariant="secondary" onClick={signOut} />
-        </div>
-      </header>
-      <div style={{ flex: 1, overflowY: "auto", padding: 20 }}>
-        {/*
-          CalendarCard は常時マウントし表示のみ切り替える。
-          タブを移動して戻ったときに勘定科目フィルタ・表示中の月・選択日がリセットされるのを防ぐ。
-        */}
-        <div style={{ maxWidth: 900, width: "100%", display: "grid", gap: 24 }}>
-          <div style={{ display: activeTab === "transaction" ? "block" : "none" }}>
-            <CalendarCard
-              onDateDoubleClick={handleDateDoubleClick}
-              onEditEntry={handleEditEntry}
-              refreshSignal={entriesVersion}
-              onEntryChanged={() => setEntriesVersion((v) => v + 1)}
-            />
+    <FeedbackProvider>
+      <main style={{ display: "flex", flexDirection: "column", height: "100dvh", overflow: "hidden", background: "var(--mui-palette-background-default)", color: "var(--mui-palette-text-primary)" }}>
+        <TopAppBar
+          title={tabTitle[activeTab]}
+          actions={<OverflowMenu label="メニュー" color="inherit" items={[{ label: "ログアウト", onClick: signOut }]} />}
+        />
+        {/* 下端は FAB と重ならないよう余白を取る */}
+        <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", padding: "16px 16px 96px" }}>
+          <div style={{ maxWidth: 600, margin: "0 auto", display: "grid", gap: 16 }}>
+            {/*
+              CalendarCard は常時マウントし表示のみ切り替える。
+              タブを移動して戻ったときに勘定科目フィルタ・表示中の月・選択日がリセットされるのを防ぐ。
+            */}
+            <div style={{ display: activeTab === "transaction" ? "grid" : "none", gap: 16 }}>
+              <CalendarCard
+                onDateSelect={setSelectedDate}
+                onDateDoubleClick={handleDateDoubleClick}
+                onEditEntry={handleEditEntry}
+                refreshSignal={entriesVersion}
+                onEntryChanged={() => setEntriesVersion((v) => v + 1)}
+              />
+            </div>
+            {renderContent()}
           </div>
-          {renderContent()}
         </div>
-      </div>
-      <BottomNavigation items={tabs} value={activeTab} onChange={setActiveTab} ariaLabel="画面切り替え" />
-      <Dialog
-        isOpen={entryDialogDate != null || editingEntry != null}
-        onClose={closeEntryDialog}
-        title={editingEntry ? "取引編集" : "取引入力"}
-      >
-        {editingEntry ? (
-          <TransactionEntryCard
-            key={editingEntry.id}
-            entry={editingEntry}
-            onEntryUpdated={() => {
-              setEntriesVersion((v) => v + 1);
-              closeEntryDialog();
-            }}
-          />
-        ) : entryDialogDate ? (
-          <TransactionEntryCard
-            key={entryDialogDate}
-            selectedDate={entryDialogDate}
-            onEntryAdded={() => {
-              setEntriesVersion((v) => v + 1);
-              closeEntryDialog();
-            }}
-          />
-        ) : null}
-      </Dialog>
-    </main>
+        {activeTab === "transaction" && <Fab label="取引を追加" onClick={() => openNewEntryDialog(selectedDate)} />}
+        <BottomNavigation items={tabs} value={activeTab} onChange={setActiveTab} ariaLabel="画面切り替え" />
+        <Dialog
+          isOpen={entryDialogDate != null || editingEntry != null}
+          onClose={closeEntryDialog}
+          title={editingEntry ? "取引の編集" : "取引の追加"}
+        >
+          {editingEntry ? (
+            <TransactionEntryCard
+              key={editingEntry.id}
+              entry={editingEntry}
+              onEntryUpdated={() => {
+                setEntriesVersion((v) => v + 1);
+                closeEntryDialog();
+              }}
+            />
+          ) : entryDialogDate ? (
+            <TransactionEntryCard
+              key={entryDialogDate}
+              selectedDate={entryDialogDate}
+              onEntryAdded={() => {
+                setEntriesVersion((v) => v + 1);
+                closeEntryDialog();
+              }}
+            />
+          ) : null}
+        </Dialog>
+      </main>
+    </FeedbackProvider>
   );
 }
 
