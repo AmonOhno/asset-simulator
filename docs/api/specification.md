@@ -182,10 +182,10 @@ state に書き込む「取得系」アクションは `fetchXxx` 名で統一�
 |-----------|-----------|---------|-------------|
 | `fetchJournalAccounts` | `() => Promise<JournalAccount[]>` | `journal_accounts` を取得し state に反映 | `console.error` して現在の state を返す |
 | `fetchRegularJournalEntries` | `() => Promise<RecurringTransaction[]>` | `regular_journal_entries` を取得し state に反映 | `console.error` して現在の state を返す |
-| `addJournalAccount` | `(account: Omit<JournalAccount,'id'>) => Promise<void>` | `jacc_` ID 発行 → insert（`name`/`category`/`include_in_summary`）→ state に追加 | `console.error`（呼び出し元には伝播しない） |
+| `addJournalAccount` | `(account: Omit<JournalAccount,'id'>) => Promise<void>` | `jacc_` ID 発行 → insert（`name`/`category`/`include_in_summary`/`show_in_entry`）→ state に追加 | `console.error`（呼び出し元には伝播しない） |
 | `addJournalEntry` | `(entry: Omit<JournalEntry,'id'>) => Promise<void>` | `je_` ID 発行 → RPC `create_journal_entry` | 同上 |
 | `addRegularJournalEntry` | `(entry: Omit<RecurringTransaction,'id'>) => Promise<void>` | `reg_` ID 発行 → `toSnakeCase` → insert → state に追加 | 同上 |
-| `updateJournalAccount` | `(account: JournalAccount) => Promise<void>` | `name`/`category`/`include_in_summary` を update → state を置換 | 同上 |
+| `updateJournalAccount` | `(account: JournalAccount) => Promise<void>` | `name`/`category`/`include_in_summary`/`show_in_entry` を update → state を置換 | 同上 |
 | `updateJournalEntry` | `(entry: JournalEntry) => Promise<void>` | 全フィールド update（`amount` は `parseFloat`）。`journalEntries` state は持たないため state 更新なし | 同上 |
 | `updateRegularJournalEntry` | `(entry: RecurringTransaction) => Promise<void>` | `toSnakeCase(entry)` を丸ごと update | 同上 |
 | `deleteJournalAccount` / `deleteRegularJournalEntry` | `(entity) => Promise<void>` | delete → state から filter で除去 | 同上 |

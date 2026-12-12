@@ -19,6 +19,7 @@ ER 図: [er_diagram.puml](er_diagram.puml)
 | category | enum | Asset / Liability / Equity / Revenue / Expense |
 | balance | numeric | 残高（仕訳集計値。RPC `create_journal_entry` 実行時に更新） |
 | include_in_summary | boolean | 貸借対照表サマリーに含めるか（既定値 `true`）。`false` の場合、株など価値が変動する資産（変動資産）をダッシュボードの BS 集計・合計から除外する |
+| show_in_entry | boolean | 取引入力（仕訳・定期取引）の勘定科目の選択肢に表示するか（既定値 `true`）。`false` の科目は選択肢から外れる（編集中の取引で選択済みの場合は表示）。集計・既存仕訳には影響しない |
 | user_id | string FK→auth.users | — |
 | created_at | timestamp | — |
 | updated_at | timestamp | — |
@@ -26,6 +27,8 @@ ER 図: [er_diagram.puml](er_diagram.puml)
 ソート順（`fetchJournalAccounts`）: `category` 昇順 → `name` 昇順。
 
 `include_in_summary = false` の勘定科目は `fn_balance_sheet` の戻り値自体には引き続き含まれる（DB 側では絞り込まない）。除外はフロントエンド側で `filterSummaryIncludedRows`（`packages/shared/src/utils/balanceSheet.ts`）を用いて行う（desktop の `JournalDashboard`、mobile の `App`/`BalanceSheetCard` で共通利用）。
+
+`show_in_entry = false` の勘定科目も DB 側では絞り込まない。選択肢からの除外はフロントエンド側で `selectableEntryAccounts`（`packages/shared/src/utils/entryAccounts.ts`）を用いて行う（desktop の `JournalEntryForm`/`RecurringTransactionFormModal`、mobile の `TransactionEntryCard`/`RecurringTransactionCard` で共通利用）。
 
 ---
 

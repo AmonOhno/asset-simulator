@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useFinancialStore, fetchFrequentEntrySets, todayLocalString } from "@asset-simulator/shared";
+import { useFinancialStore, fetchFrequentEntrySets, todayLocalString, selectableEntryAccounts } from "@asset-simulator/shared";
 import type { CalendarJournalEntry, FrequentEntrySet } from "@asset-simulator/shared";
 import { DateInput } from "@mobile-components/DateInput";
 import { TextInput } from "@mobile-components/TextInput";
@@ -47,9 +47,13 @@ export default function TransactionEntryCard({
   const [amountFieldKey, setAmountFieldKey] = useState(0);
   const [suggestions, setSuggestions] = useState<FrequentEntrySet[]>([]);
 
+  // 「入力時に非表示」の科目は選択肢から外す（選択済みの科目は残す）
   const accountOptions = useMemo(
-    () => [PLACEHOLDER, ...journalAccounts.map((acc) => ({ label: acc.name, value: acc.id }))],
-    [journalAccounts]
+    () => [
+      PLACEHOLDER,
+      ...selectableEntryAccounts(journalAccounts, [debitAccountId, creditAccountId]).map((acc) => ({ label: acc.name, value: acc.id })),
+    ],
+    [journalAccounts, debitAccountId, creditAccountId]
   );
 
   const accountNameById = useMemo(

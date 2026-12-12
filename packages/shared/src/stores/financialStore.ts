@@ -199,6 +199,7 @@ const financialStore: StateCreator<FinancialState> = (set, get) => {
         name: account.name,
         category: account.category,
         include_in_summary: account.includeInSummary,
+        show_in_entry: account.showInEntry ?? true,
         user_id: userId,
       };
       const { data, error } = await supabase
@@ -288,6 +289,7 @@ const financialStore: StateCreator<FinancialState> = (set, get) => {
           name: account.name,
           category: account.category,
           include_in_summary: account.includeInSummary,
+          show_in_entry: account.showInEntry ?? true,
         })
         .eq('id', account.id)
         .eq('user_id', userId)

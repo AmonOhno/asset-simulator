@@ -17,6 +17,7 @@ export const JournalAccountManager: React.FC = () => {
     category: 'Expense',
     balance: 0,
     includeInSummary: true,
+    showInEntry: true,
     user_id: ''
   });
 
@@ -24,7 +25,7 @@ export const JournalAccountManager: React.FC = () => {
 
   const resetForm = () => {
     setIsEditing(false);
-    setCurrentAccount({ name: '', category: 'Expense', balance: 0, includeInSummary: true, user_id: '' });
+    setCurrentAccount({ name: '', category: 'Expense', balance: 0, includeInSummary: true, showInEntry: true, user_id: '' });
   };
 
   const handleEditClick = (account: JournalAccount) => {
@@ -53,6 +54,11 @@ export const JournalAccountManager: React.FC = () => {
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setCurrentAccount(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleShowInEntryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { checked } = e.target;
+    setCurrentAccount(prev => ({ ...prev, showInEntry: checked }));
   };
 
   const handleIncludeInSummaryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -99,6 +105,20 @@ export const JournalAccountManager: React.FC = () => {
           <div className="mb-3 form-check">
             <input
               type="checkbox"
+              id="journalAccountShowInEntry"
+              name="showInEntry"
+              className="form-check-input"
+              checked={currentAccount.showInEntry !== false}
+              onChange={handleShowInEntryChange}
+            />
+            <label htmlFor="journalAccountShowInEntry" className="form-check-label">
+              取引入力の選択肢に表示する
+            </label>
+            <div className="form-text">あまり使わない科目をオフにすると、仕訳・定期取引の入力時の選択肢から外れます（集計には影響しません）。</div>
+          </div>
+          <div className="mb-3 form-check">
+            <input
+              type="checkbox"
               id="journalAccountIncludeInSummary"
               name="includeInSummary"
               className="form-check-input"
@@ -120,6 +140,7 @@ export const JournalAccountManager: React.FC = () => {
             <tr>
               <th>勘定科目名</th>
               <th>カテゴリ</th>
+              <th>入力時</th>
               <th>サマリー</th>
               <th>操作</th>
             </tr>
@@ -129,6 +150,7 @@ export const JournalAccountManager: React.FC = () => {
               <tr key={acc.id}>
                 <td>{acc.name}</td>
                 <td>{acc.category}</td>
+                <td>{acc.showInEntry === false ? '非表示' : '表示'}</td>
                 <td>{acc.includeInSummary === false ? '含めない' : '含める'}</td>
                 <td>
                   <button className="btn btn-sm btn-outline-primary" onClick={() => handleEditClick(acc)}>編集</button>

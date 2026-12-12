@@ -30,6 +30,7 @@ export function AccountMasterCard() {
   const [name, setName] = useState("");
   const [category, setCategory] = useState<AccountCategory>("Asset");
   const [includeInSummary, setIncludeInSummary] = useState(true);
+  const [showInEntry, setShowInEntry] = useState(true);
   const [busy, setBusy] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
@@ -40,10 +41,8 @@ export function AccountMasterCard() {
     }
     setBusy(true);
     try {
-      await addJournalAccount({ name, category, balance: 0, includeInSummary, user_id: "" });
+      await addJournalAccount({ name, category, balance: 0, includeInSummary, showInEntry, user_id: "" });
       notify(`勘定科目「${name}」を追加しました`);
-      setName("");
-      setIncludeInSummary(true);
       setIsDialogOpen(false);
     } catch (error) {
       console.error("Failed to add journal account:", error);
@@ -53,11 +52,14 @@ export function AccountMasterCard() {
     }
   };
 
-  const toggleIncludeInSummary = async (acc: (typeof journalAccounts)[number]) => {
-    const isIncluded = acc.includeInSummary !== false;
+  type Account = (typeof journalAccounts)[number];
+
+  // 一覧からの設定変更（取引入力での表示／サマリーへの算入）。更新中の行は二重操作を防ぐ
+  const updateFlag = async (acc: Account, patch: Partial<Pick<Account, "showInEntry" | "includeInSummary">>) => {
+    if (togglingId === acc.id) return;
     setTogglingId(acc.id);
     try {
-      await updateJournalAccount({ ...acc, includeInSummary: !isIncluded });
+      await updateJournalAccount({ ...acc, ...patch });
     } catch (error) {
       console.error("Failed to update journal account:", error);
       notify("勘定科目の更新に失敗しました。通信を確認してください。");
@@ -70,10 +72,11 @@ export function AccountMasterCard() {
     setName("");
     setCategory("Asset");
     setIncludeInSummary(true);
+    setShowInEntry(true);
     setIsDialogOpen(true);
   };
 
-  const removeAccount = async (acc: (typeof journalAccounts)[number]) => {
+  const removeAccount = async (acc: Account) => {
     const ok = await confirm({
       title: `勘定科目「${acc.name}」を削除しますか？`,
       confirmLabel: "削除",
@@ -94,25 +97,30 @@ export function AccountMasterCard() {
             <ListSubheader key={`${type.value}-h`}>{type.label}</ListSubheader>,
             ...items.map((acc) => {
               const included = acc.includeInSummary !== false;
+              const shown = acc.showInEntry !== false;
               return (
                 <ListItem
                   key={acc.id}
                   primary={acc.name}
-                  secondary={included ? "サマリー（純資産合計）に含める" : "サマリー対象外"}
+                  // サマリーへの算入は状態のみ表示し、変更は「⋮」から行う
+                  secondary={`${shown ? "入力時に表示" : "入力時に非表示"} ・ ${included ? "サマリーに含める" : "サマリー対象外"}`}
                   trailing={
                     <>
                       <Switch
-                        checked={included}
-                        label={`${acc.name} をサマリーに含める`}
+                        checked={shown}
+                        label={`${acc.name} を取引入力の選択肢に表示する`}
                         disabled={togglingId === acc.id}
-                        onChange={() => {
-                          if (togglingId === acc.id) return;
-                          toggleIncludeInSummary(acc);
-                        }}
+                        onChange={() => updateFlag(acc, { showInEntry: !shown })}
                       />
                       <OverflowMenu
                         label={`${acc.name} の操作`}
-                        items={[{ label: "削除", onClick: () => removeAccount(acc), destructive: true }]}
+                        items={[
+                          {
+                            label: included ? "サマリーから除外する" : "サマリーに含める",
+                            onClick: () => updateFlag(acc, { includeInSummary: !included }),
+                          },
+                          { label: "削除", onClick: () => removeAccount(acc), destructive: true },
+                        ]}
                       />
                     </>
                   }
@@ -134,6 +142,10 @@ export function AccountMasterCard() {
             onChange={(v) => setCategory(v as AccountCategory)}
             sizeVariant="Full"
           />
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+            <span style={{ fontSize: "1rem" }}>取引入力の選択肢に表示する</span>
+            <Switch checked={showInEntry} onChange={setShowInEntry} label="取引入力の選択肢に表示する" />
+          </div>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
             <span style={{ fontSize: "1rem" }}>サマリー（純資産合計）に含める</span>
             <Switch checked={includeInSummary} onChange={setIncludeInSummary} label="サマリー（純資産合計）に含める" />

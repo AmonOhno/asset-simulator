@@ -14,6 +14,7 @@ export {
 export type { PeriodPreset, PeriodRange, PeriodSettings } from './utils/period';
 export { isExecutionDate, getNextExecutionDate } from './utils/recurrence';
 export { filterSummaryIncludedRows } from './utils/balanceSheet';
+export { selectableEntryAccounts } from './utils/entryAccounts';
 export { aggregateFrequentEntrySets, findPendingReturnTrips, buildEntrySuggestions, parseRoute, buildReturnDescription, normalizePlace } from './utils/frequentEntries';
 export type { FrequentEntrySet, FrequentEntrySource, ParsedRoute } from './utils/frequentEntries';
 export {
