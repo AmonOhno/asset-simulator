@@ -110,9 +110,15 @@ export function ListItem({ primary, secondary, trailing, onClick, noDivider }: L
   );
 }
 
-/** MUI ListSubheader 準拠: グループ見出し（主色） */
-export function ListSubheader({ children }: { children?: ReactNode }) {
-  return <li style={styles.subheader}>{children}</li>;
+/** MUI ListSubheader 準拠: グループ見出し（主色）。trailing には右端の列の見出し（スイッチの意味など）を置ける */
+export function ListSubheader({ children, trailing }: { children?: ReactNode; trailing?: ReactNode }) {
+  if (trailing == null) return <li style={styles.subheader}>{children}</li>;
+  return (
+    <li style={{ ...styles.subheader, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+      <span>{children}</span>
+      {trailing}
+    </li>
+  );
 }
 
 /** リストが空のときの説明文 */

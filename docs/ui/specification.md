@@ -103,7 +103,7 @@ App (desktop/src/App.tsx)
 | `transaction` | 取引 | `CalendarCard`（月カレンダー＋選択日の取引一覧）+ `GoalCard`（支出目標）。FAB / 日付ダブルタップ / 行タップで取引入力・編集ダイアログ（`TransactionEntryCard`） |
 | `pl-bs` | PL/BS | `Section`「期間」（`PeriodSelector`、PL 期間・BS 基準日を一括同期）+ `PanelButton` × 2（純利益/純資産）→ 展開で `ProfitLossStatementCard` / `BalanceSheetCard`（いずれも科目ごとの `List`） |
 | `recurring` | 定期取引 | `RecurringTransactionCard` |
-| `accounts` | 勘定科目 | `AccountMasterCard`（区分ごとの一覧。行のスイッチで「取引入力の選択肢に表示」を切り替え。サマリーへの算入は 2 行目に状態のみ表示し、「⋮」→「サマリーに含める／サマリーから除外する」で変更。「⋮」で削除。FAB で追加ダイアログ） |
+| `accounts` | 勘定科目 | `AccountMasterCard`（区分ごとの一覧。区分見出しの右端に「入力時に表示」の列見出しを置き、行のスイッチでその設定を切り替え（非表示の科目は名前を薄く表示）。サマリーへの算入は 2 行目に「サマリー：含める／含めない」と状態のみ表示し、「⋮」→「サマリーに含める／サマリーから除外する」で変更。「⋮」で削除。FAB で追加ダイアログ） |
 
 タブバーは MUI の BottomNavigation 準拠の `BottomNavigation`（`mobile/components/BottomNavigation.tsx`）。高さ 56px・Paper 背景・elevation 3、各タブは Material Icons（CalendarMonth / Assessment / Autorenew / ListAlt）＋ラベル。非選択は `text.secondary`、選択中は `primary.main` でラベルを 12px → 14px に拡大。iOS のホームインジケーター分は `safe-area-inset-bottom` で余白を取る。ヘッダーは AppBar（color="inherit"・elevation 1）相当。
 

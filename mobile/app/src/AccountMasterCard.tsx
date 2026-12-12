@@ -94,16 +94,30 @@ export function AccountMasterCard() {
           const items = journalAccounts.filter((acc) => acc.category === type.value);
           if (items.length === 0) return null;
           return [
-            <ListSubheader key={`${type.value}-h`}>{type.label}</ListSubheader>,
+            <ListSubheader
+              key={`${type.value}-h`}
+              trailing={
+                // 行のスイッチ列の見出し。スイッチ（幅 58px）の真上に中央揃えで置く
+                <span
+                  aria-hidden
+                  style={{ width: 80, marginRight: 25, textAlign: "center", fontSize: 12, fontWeight: 400, lineHeight: 1.4, color: "var(--mui-palette-text-secondary)" }}
+                >
+                  入力時に表示
+                </span>
+              }
+            >
+              {type.label}
+            </ListSubheader>,
             ...items.map((acc) => {
               const included = acc.includeInSummary !== false;
               const shown = acc.showInEntry !== false;
               return (
                 <ListItem
                   key={acc.id}
-                  primary={acc.name}
+                  // 入力時に非表示の科目は名前を薄く表示する
+                  primary={<span style={shown ? undefined : { color: "var(--mui-palette-text-secondary)" }}>{acc.name}</span>}
                   // サマリーへの算入は状態のみ表示し、変更は「⋮」から行う
-                  secondary={`${shown ? "入力時に表示" : "入力時に非表示"} ・ ${included ? "サマリーに含める" : "サマリー対象外"}`}
+                  secondary={`サマリー：${included ? "含める" : "含めない"}`}
                   trailing={
                     <>
                       <Switch
