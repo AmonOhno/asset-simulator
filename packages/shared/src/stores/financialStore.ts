@@ -43,12 +43,10 @@ interface FinancialState {
   executeDueRegularJournalEntries: () => Promise<{executed: number, details: any[]}>; // 期限が来ている定期取引を実行
 }
 
-// journal_accounts の行を JournalAccount に整形する。
-// 「取引入力の選択肢に表示するか」は現状 DB の include_in_summary 列に保存している
-// （旧「サマリーに含める」設定の列を転用。列名を show_in_entry に変える変更は別途行う）
+// journal_accounts の行を JournalAccount に整形する（show_in_entry 未設定は表示扱い）
 function toJournalAccount(row: any): JournalAccount {
-  const { includeInSummary, ...account } = toCamelCase(row);
-  return { ...account, showInEntry: includeInSummary !== false };
+  const account = toCamelCase(row);
+  return { ...account, showInEntry: account.showInEntry !== false };
 }
 
 // goals + goal_accounts のネスト取得結果（camelCase 変換後）を Goal に整形する
@@ -206,7 +204,7 @@ const financialStore: StateCreator<FinancialState> = (set, get) => {
         id: `jacc_${crypto.randomUUID()}`,
         name: account.name,
         category: account.category,
-        include_in_summary: account.showInEntry ?? true,
+        show_in_entry: account.showInEntry ?? true,
         user_id: userId,
       };
       const { data, error } = await supabase
@@ -295,7 +293,7 @@ const financialStore: StateCreator<FinancialState> = (set, get) => {
         .update({
           name: account.name,
           category: account.category,
-          include_in_summary: account.showInEntry ?? true,
+          show_in_entry: account.showInEntry ?? true,
         })
         .eq('id', account.id)
         .eq('user_id', userId)
