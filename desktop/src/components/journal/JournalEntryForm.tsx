@@ -1,7 +1,7 @@
 // src/components/JournalEntryForm.tsx
 
 import React, { useEffect, useState } from 'react';
-import { useFinancialStore, fetchFrequentEntrySets, todayLocalString } from '@asset-simulator/shared';
+import { useFinancialStore, fetchFrequentEntrySets, todayLocalString, selectableEntryAccounts } from '@asset-simulator/shared';
 import type { FrequentEntrySet } from '@asset-simulator/shared';
 
 export const JournalEntryForm: React.FC = () => {
@@ -29,6 +29,9 @@ export const JournalEntryForm: React.FC = () => {
       isMounted = false;
     };
   }, [registeredCount]);
+
+  // 「入力時に非表示」の科目は選択肢から外す（選択済みの科目は残す）
+  const entryAccounts = selectableEntryAccounts(journalAccounts, [debitAccountId, creditAccountId]);
 
   const accountName = (id: string) =>
     journalAccounts.find((acc) => acc.id === id)?.name ?? '不明';
@@ -132,7 +135,7 @@ export const JournalEntryForm: React.FC = () => {
                 required
               >
                 <option value="">選択してください</option>
-                {journalAccounts.map((acc) => (
+                {entryAccounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
                     {acc.name} ({acc.category})
                   </option>
@@ -149,7 +152,7 @@ export const JournalEntryForm: React.FC = () => {
                 required
               >
                 <option value="">選択してください</option>
-                {journalAccounts.map((acc) => (
+                {entryAccounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
                     {acc.name} ({acc.category})
                   </option>

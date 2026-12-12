@@ -7,9 +7,11 @@ import { CommonButton } from "@mobile-components/CommonButton";
 import { Dialog } from "@mobile-components/Dialog";
 import { List, ListItem, ListSubheader, ListEmpty } from "@mobile-components/List";
 import { OverflowMenu } from "@mobile-components/OverflowMenu";
+import { IconButton } from "@mobile-components/IconButton";
 import { Switch } from "@mobile-components/Switch";
 import { Fab } from "@mobile-components/Fab";
 import { useFeedback } from "@mobile-components/Feedback";
+import { materialIconPaths } from "@mobile-components/icons";
 
 const accountTypes: { label: string; value: AccountCategory }[] = [
   { label: "資産", value: "Asset" },
@@ -29,9 +31,11 @@ export function AccountMasterCard() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [name, setName] = useState("");
   const [category, setCategory] = useState<AccountCategory>("Asset");
-  const [includeInSummary, setIncludeInSummary] = useState(true);
+  const [showInEntry, setShowInEntry] = useState(true);
   const [busy, setBusy] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+
+  type Account = (typeof journalAccounts)[number];
 
   const addAccount = async () => {
     if (!name) {
@@ -40,10 +44,8 @@ export function AccountMasterCard() {
     }
     setBusy(true);
     try {
-      await addJournalAccount({ name, category, balance: 0, includeInSummary, user_id: "" });
+      await addJournalAccount({ name, category, balance: 0, showInEntry, user_id: "" });
       notify(`勘定科目「${name}」を追加しました`);
-      setName("");
-      setIncludeInSummary(true);
       setIsDialogOpen(false);
     } catch (error) {
       console.error("Failed to add journal account:", error);
@@ -53,11 +55,14 @@ export function AccountMasterCard() {
     }
   };
 
-  const toggleIncludeInSummary = async (acc: (typeof journalAccounts)[number]) => {
-    const isIncluded = acc.includeInSummary !== false;
+  // 目のアイコン: 取引入力の選択肢に表示するかを切り替える。更新中の行は二重操作を防ぐ
+  const toggleShowInEntry = async (acc: Account) => {
+    if (togglingId === acc.id) return;
+    const next = acc.showInEntry === false;
     setTogglingId(acc.id);
     try {
-      await updateJournalAccount({ ...acc, includeInSummary: !isIncluded });
+      await updateJournalAccount({ ...acc, showInEntry: next });
+      notify(next ? `「${acc.name}」を入力時に表示します` : `「${acc.name}」を入力時に表示しません`);
     } catch (error) {
       console.error("Failed to update journal account:", error);
       notify("勘定科目の更新に失敗しました。通信を確認してください。");
@@ -69,11 +74,11 @@ export function AccountMasterCard() {
   const openDialog = () => {
     setName("");
     setCategory("Asset");
-    setIncludeInSummary(true);
+    setShowInEntry(true);
     setIsDialogOpen(true);
   };
 
-  const removeAccount = async (acc: (typeof journalAccounts)[number]) => {
+  const removeAccount = async (acc: Account) => {
     const ok = await confirm({
       title: `勘定科目「${acc.name}」を削除しますか？`,
       confirmLabel: "削除",
@@ -93,22 +98,19 @@ export function AccountMasterCard() {
           return [
             <ListSubheader key={`${type.value}-h`}>{type.label}</ListSubheader>,
             ...items.map((acc) => {
-              const included = acc.includeInSummary !== false;
+              const shown = acc.showInEntry !== false;
               return (
                 <ListItem
                   key={acc.id}
-                  primary={acc.name}
-                  secondary={included ? "サマリー（純資産合計）に含める" : "サマリー対象外"}
+                  // 入力時に非表示の科目は名前を薄く表示する
+                  primary={<span style={shown ? undefined : { color: "var(--mui-palette-text-disabled)" }}>{acc.name}</span>}
                   trailing={
                     <>
-                      <Switch
-                        checked={included}
-                        label={`${acc.name} をサマリーに含める`}
-                        disabled={togglingId === acc.id}
-                        onChange={() => {
-                          if (togglingId === acc.id) return;
-                          toggleIncludeInSummary(acc);
-                        }}
+                      <IconButton
+                        icon={shown ? materialIconPaths.visibility : materialIconPaths.visibilityOff}
+                        label={shown ? `${acc.name}：入力時に表示中（タップで非表示）` : `${acc.name}：入力時に非表示（タップで表示）`}
+                        color={shown ? "var(--mui-palette-primary-main)" : "var(--mui-palette-text-secondary)"}
+                        onClick={() => toggleShowInEntry(acc)}
                       />
                       <OverflowMenu
                         label={`${acc.name} の操作`}
@@ -135,8 +137,13 @@ export function AccountMasterCard() {
             sizeVariant="Full"
           />
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-            <span style={{ fontSize: "1rem" }}>サマリー（純資産合計）に含める</span>
-            <Switch checked={includeInSummary} onChange={setIncludeInSummary} label="サマリー（純資産合計）に含める" />
+            <div>
+              <div style={{ fontSize: "1rem" }}>取引入力の選択肢に表示する</div>
+              <div style={{ fontSize: "0.875rem", color: "var(--mui-palette-text-secondary)" }}>
+                オフにすると、取引・定期取引の入力時に選択肢に出なくなります
+              </div>
+            </div>
+            <Switch checked={showInEntry} onChange={setShowInEntry} label="取引入力の選択肢に表示する" />
           </div>
           <CommonButton label={busy ? "追加中..." : "追加"} sizeVariant="Full" disabled={busy} onClick={addAccount} />
         </div>

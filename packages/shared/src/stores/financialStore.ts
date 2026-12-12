@@ -43,6 +43,14 @@ interface FinancialState {
   executeDueRegularJournalEntries: () => Promise<{executed: number, details: any[]}>; // 期限が来ている定期取引を実行
 }
 
+// journal_accounts の行を JournalAccount に整形する。
+// 「取引入力の選択肢に表示するか」は現状 DB の include_in_summary 列に保存している
+// （旧「サマリーに含める」設定の列を転用。列名を show_in_entry に変える変更は別途行う）
+function toJournalAccount(row: any): JournalAccount {
+  const { includeInSummary, ...account } = toCamelCase(row);
+  return { ...account, showInEntry: includeInSummary !== false };
+}
+
 // goals + goal_accounts のネスト取得結果（camelCase 変換後）を Goal に整形する
 function toGoal(row: any): Goal {
   const { goalAccounts, ...goal } = row;
@@ -140,7 +148,7 @@ const financialStore: StateCreator<FinancialState> = (set, get) => {
         .order('category', { ascending: true })
         .order('name', { ascending: true });
       if (error) throw error;
-      const journalAccounts = toCamelCase(data || []);
+      const journalAccounts = (data || []).map(toJournalAccount);
       set(() => ({ journalAccounts }));
       return journalAccounts;
     } catch (error) {
@@ -198,7 +206,7 @@ const financialStore: StateCreator<FinancialState> = (set, get) => {
         id: `jacc_${crypto.randomUUID()}`,
         name: account.name,
         category: account.category,
-        include_in_summary: account.includeInSummary,
+        include_in_summary: account.showInEntry ?? true,
         user_id: userId,
       };
       const { data, error } = await supabase
@@ -207,7 +215,7 @@ const financialStore: StateCreator<FinancialState> = (set, get) => {
         .select()
         .single();
       if (error) throw error;
-      const added = toCamelCase(data);
+      const added = toJournalAccount(data);
       set(() => ({ journalAccounts: [...get().journalAccounts, added] }));
     } catch (error) {
       console.error("Failed to add journal account:", error);
@@ -287,14 +295,14 @@ const financialStore: StateCreator<FinancialState> = (set, get) => {
         .update({
           name: account.name,
           category: account.category,
-          include_in_summary: account.includeInSummary,
+          include_in_summary: account.showInEntry ?? true,
         })
         .eq('id', account.id)
         .eq('user_id', userId)
         .select()
         .single();
       if (error) throw error;
-      const updated = toCamelCase(data);
+      const updated = toJournalAccount(data);
       set(() => ({
         journalAccounts: get().journalAccounts.map((a) => a.id === updated.id ? updated : a),
       }));
