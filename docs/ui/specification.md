@@ -39,7 +39,7 @@ client/src/main.tsx
 |--------|-------|------|
 | `transactions` | 取引入力 | `JournalEntryForm` + `MainCalendar` |
 | `JournalDashboard` | ダッシュボード | `JournalDashboard`（BS/PL） |
-| `recurring` | 定期取引 | `RecurringTransactionCard`（一覧・「期限到来分を実行」・FAB で追加ダイアログ。行の「⋮」で今すぐ実行／削除） |
+| `recurring` | 定期取引 | `RecurringTransactionCard`（一覧・「期限到来分を実行」・FAB で追加ダイアログ。行タップで編集ダイアログ、行の「⋮」で編集／今すぐ実行／削除） |
 | `masters` | 勘定科目管理 | `JournalAccountManager` |
 | `events` | イベント入力 | `EventScheduleForm` + `EventScheduleManager` |
 
@@ -101,7 +101,7 @@ App (desktop/src/App.tsx)
 | タブ ID | 表示名 | 内容 |
 |--------|-------|------|
 | `transaction` | 取引 | `CalendarCard`（月カレンダー＋選択日の取引一覧）+ `GoalCard`（支出目標）。FAB / 日付ダブルタップ / 行タップで取引入力・編集ダイアログ（`TransactionEntryCard`） |
-| `pl-bs` | PL/BS | `Section`「期間」（`PeriodSelector`、PL 期間・BS 基準日を一括同期）+ `PanelButton` × 2（純利益/純資産）→ 展開で `ProfitLossStatementCard` / `BalanceSheetCard`（いずれも科目ごとの `List`）+ `GoalCard`（支出目標） |
+| `pl-bs` | PL/BS | `Section`「期間」（`PeriodSelector`、PL 期間・BS 基準日を一括同期）+ `PanelButton` × 2（純利益/純資産）→ 展開で `ProfitLossStatementCard` / `BalanceSheetCard`（いずれも科目ごとの `List`） |
 | `recurring` | 定期取引 | `RecurringTransactionCard` |
 | `accounts` | 勘定科目 | `AccountMasterCard`（区分ごとの一覧。行のスイッチでサマリー対象を切り替え、「⋮」で削除。FAB で追加ダイアログ） |
 
@@ -141,9 +141,9 @@ App (desktop/src/App.tsx)
 | `TransactionEntryCard` | `TransactionEntryCard.tsx` | 取引の新規登録／編集（`entry` props の有無でモード切替）。新規登録モードでは「よく使う入力」サジェスト（直近仕訳の頻出セット）を登録ボタンの下に表示し、タップで摘要・借方・貸方・金額をフォームに反映。登録のたびに再取得し、交通費の行き（摘要が「出発地〜目的地」などの経路）を登録すると先頭に「帰り」バッジ付きで帰り（目的地〜出発地・同じ科目/金額）を表示 | `addJournalEntry`, `updateJournalEntry`, `fetchJournalAccounts`（アクション、残高反映のため再取得）, `fetchFrequentEntrySets`（純粋クエリ、直接 import、新規モードのみ） |
 | `ProfitLossStatementCard` | `ProfitLossStatementCard.tsx` | 収益・費用の科目別一覧と合計・当期純利益（`List`）。期間は画面上部の `PeriodSelector` に従う | なし（`rows` を props で受け取る） |
 | `BalanceSheetCard` | `BalanceSheetCard.tsx` | 資産・負債・純資産の明細サマリーリスト（基準日プリセット: 今日/今月末/先月末） | なし（`rows` は props） |
-| `RecurringTransactionCard` | `RecurringTransactionCard.tsx` | 定期取引の一覧（2 行目は「毎月 N 日 ・ 借方 → 貸方」を 1 行で省略表示）・追加（ダイアログ）・実行・削除・期限到来分一括実行 | `addRegularJournalEntry`, `deleteRegularJournalEntry`, `executeRegularJournalEntry`, `executeDueRegularJournalEntries` |
+| `RecurringTransactionCard` | `RecurringTransactionCard.tsx` | 定期取引の一覧（2 行目は「毎月 N 日 ・ 借方 → 貸方」を 1 行で省略表示）・追加／編集（同じダイアログ、行タップまたは「⋮」→編集）・実行・削除・期限到来分一括実行 | `addRegularJournalEntry`, `updateRegularJournalEntry`, `deleteRegularJournalEntry`, `executeRegularJournalEntry`, `executeDueRegularJournalEntries` |
 | `AccountMasterCard` | `AccountMasterCard.tsx` | 勘定科目の追加・一覧・**削除**（desktop の勘定科目管理は編集のみで削除なし） | `addJournalAccount`, `deleteJournalAccount` |
-| `GoalCard` | `GoalCard.tsx` | **複数の費用科目の合計**に対する期間（日次/月次）ごとの支出目標の設定（ダイアログ: 目標名（任意）・費用科目の複数選択（`MultiSelectInput`）・期間・金額）・一覧・進捗表示（1 行目に目標名、2 行目に進捗バー、3 行目に「期間区分 実績 / 目標」と残額/超過額。対象科目一覧・対象期間は編集ダイアログで確認する。超過時のみ error 色）・編集・削除（確認ダイアログあり）。同一の対象科目セット・期間の目標が既にある場合は新規追加せず既存を更新する（`isSameAccountSet` で判定）。実績は対象科目の合計（`computeGoalProgress`）、表示名は `name` 未入力時に対象科目名から生成（`formatGoalLabel`）。月次の対象期間は props の `monthRange`（ダッシュボードの月次指定期間と同期、`App` が導出）、日次は当日。`refreshSignal` の変化で実績を再取得。`transaction` タブと `pl-bs` タブの両方から利用可能。保存・削除に失敗した場合は `describeSupabaseError` でエラーコードを原因説明に変換して表示する（通信断のときのみ通信環境の確認を促す） | `fetchGoals`, `addGoal`, `updateGoal`, `deleteGoal`（アクション）, `fetchProfitLoss`（純粋クエリ、直接 import、実績取得） |
+| `GoalCard` | `GoalCard.tsx` | **複数の費用科目の合計**に対する期間（日次/月次）ごとの支出目標の設定（ダイアログ: 目標名（任意）・費用科目の複数選択（`MultiSelectInput`）・期間・金額）・一覧・進捗表示（1 行目に目標名、2 行目に進捗バー、3 行目に「期間区分 実績 / 目標」と残額/超過額。対象科目一覧・対象期間は編集ダイアログで確認する。超過時のみ error 色）・編集・削除（確認ダイアログあり）。同一の対象科目セット・期間の目標が既にある場合は新規追加せず既存を更新する（`isSameAccountSet` で判定）。実績は対象科目の合計（`computeGoalProgress`）、表示名は `name` 未入力時に対象科目名から生成（`formatGoalLabel`）。月次の対象期間は props の `monthRange`（ダッシュボードの月次指定期間と同期、`App` が導出）、日次は当日。`refreshSignal` の変化で実績を再取得。`transaction` タブに表示。保存・削除に失敗した場合は `describeSupabaseError` でエラーコードを原因説明に変換して表示する（通信断のときのみ通信環境の確認を促す） | `fetchGoals`, `addGoal`, `updateGoal`, `deleteGoal`（アクション）, `fetchProfitLoss`（純粋クエリ、直接 import、実績取得） |
 
 モバイル版には勘定科目の「編集」機能はない（追加・削除のみ）。desktop 版には「削除」機能がない（追加・編集のみ）。
 
