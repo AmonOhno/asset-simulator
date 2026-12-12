@@ -26,14 +26,10 @@ const periodOptions: { label: string; value: GoalPeriod }[] = [
   { label: "月次", value: "month" },
 ];
 
-const periodLabel: Record<GoalPeriod, string> = {
+/** 一覧で金額の前に添える期間（日次は当日、月次は PL/BS の期間） */
+const periodPrefix: Record<GoalPeriod, string> = {
   day: "日次",
   month: "月次",
-};
-
-const periodBadgeStyle: Record<GoalPeriod, { background: string; color: string }> = {
-  day: { background: "rgba(var(--mui-palette-success-mainChannel) / 0.08)", color: "var(--mui-palette-success-main)" },
-  month: { background: "rgba(var(--mui-palette-primary-mainChannel) / 0.08)", color: "var(--mui-palette-primary-dark)" },
 };
 
 // 目標期間ごとの実績金額 (勘定科目ID -> 実績支出額)
@@ -184,9 +180,6 @@ export function GoalCard({ monthRange, refreshSignal }: GoalCardProps) {
           {goals.length === 0 && <ListEmpty>設定された支出目標はありません。「＋ 追加」から設定できます。</ListEmpty>}
           {goals.map((goal, index) => {
             const { actual, percent, overBudget, diff } = computeGoalProgress(goal, actualByAccount[goal.period] ?? {});
-            const periodText =
-              goal.period === "month" ? `${monthRange.startDate} 〜 ${monthRange.endDate}` : todayLocalString();
-            const targetNames = goal.accountIds.map((id) => accountName[id] ?? id);
             return (
               <li
                 key={goal.id}
@@ -215,42 +208,18 @@ export function GoalCard({ monthRange, refreshSignal }: GoalCardProps) {
                       openDialog(goal);
                     }
                   }}
-                  style={{ display: "grid", gap: 6, padding: "12px 16px", cursor: "pointer" }}
+                  style={{ display: "grid", gap: 8, padding: "12px 16px", cursor: "pointer" }}
                 >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, minHeight: 28, paddingRight: 40 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-                    <span style={{ fontSize: "1rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {formatGoalLabel(goal, accountName)}
-                    </span>
-                    <span
-                      style={{
-                        // MUI Chip（size="small"）準拠
-                        flexShrink: 0,
-                        fontSize: 12,
-                        lineHeight: "24px",
-                        padding: "0 8px",
-                        borderRadius: 12,
-                        ...periodBadgeStyle[goal.period],
-                      }}
-                    >
-                      {periodLabel[goal.period]}
-                    </span>
+                  <div style={{ fontSize: "1rem", lineHeight: "28px", paddingRight: 40, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {formatGoalLabel(goal, accountName)}
                   </div>
-                </div>
-                {/* 対象科目が複数の場合、合計の内訳が分かるよう科目名を並べて表示する */}
-                <div style={{ fontSize: "0.875rem", color: "var(--mui-palette-text-secondary)", }}>
-                  対象科目（{targetNames.length} 件）: {targetNames.join(" / ")}
-                  <br />
-                  対象期間: {periodText}
-                </div>
-                {/* MUI LinearProgress（determinate）準拠 */}
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  {/* MUI LinearProgress（determinate）準拠。超過時のみ error 色 */}
                   <div
                     role="progressbar"
                     aria-valuenow={percent}
                     aria-valuemin={0}
                     aria-valuemax={100}
-                    style={{ flex: 1, height: 4, borderRadius: 2, background: overBudget ? "rgba(var(--mui-palette-error-mainChannel) / 0.24)" : "rgba(var(--mui-palette-primary-mainChannel) / 0.24)", overflow: "hidden" }}
+                    style={{ height: 4, borderRadius: 2, background: overBudget ? "rgba(var(--mui-palette-error-mainChannel) / 0.24)" : "rgba(var(--mui-palette-primary-mainChannel) / 0.24)", overflow: "hidden" }}
                   >
                     <div
                       style={{
@@ -260,18 +229,14 @@ export function GoalCard({ monthRange, refreshSignal }: GoalCardProps) {
                       }}
                     />
                   </div>
-                  <span style={{ fontSize: 12, fontWeight: 500, color: overBudget ? "var(--mui-palette-error-main)" : "var(--mui-palette-text-secondary)" }}>
-                    {percent}%
-                  </span>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", fontSize: 12 }}>
-                  <span style={{ color: "var(--mui-palette-text-secondary)" }}>
-                    実績 ¥{actual.toLocaleString()} / 目標 ¥{goal.amount.toLocaleString()}
-                  </span>
-                  <span style={{ fontWeight: 500, color: overBudget ? "var(--mui-palette-error-main)" : "var(--mui-palette-success-main)" }}>
-                    {overBudget ? `¥${diff.toLocaleString()} 超過` : `残り ¥${diff.toLocaleString()}`}
-                  </span>
-                </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: "0.875rem", color: "var(--mui-palette-text-secondary)" }}>
+                    <span>
+                      {periodPrefix[goal.period]} ¥{actual.toLocaleString()} / ¥{goal.amount.toLocaleString()}
+                    </span>
+                    <span style={overBudget ? { color: "var(--mui-palette-error-main)", fontWeight: 500 } : undefined}>
+                      {overBudget ? `¥${diff.toLocaleString()} 超過` : `残り ¥${diff.toLocaleString()}`}
+                    </span>
+                  </div>
                 </div>
               </li>
             );

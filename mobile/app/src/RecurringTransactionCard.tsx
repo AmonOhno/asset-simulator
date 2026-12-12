@@ -21,12 +21,23 @@ const frequencyOptions: { label: string; value: RecurrenceFrequency }[] = [
   { label: "都度", value: "free" },
 ];
 
-const frequencyLabel: Record<string, string> = {
-  monthly: "月次",
-  yearly: "年次",
-  weekly: "週次",
-  free: "都度",
-};
+/** 一覧の 2 行目に出す実行タイミング（例: 毎月 25 日） */
+function scheduleText(item: RecurringTransaction): string {
+  switch (item.frequency) {
+    case "monthly":
+      return `毎月 ${item.dateOfMonth} 日`;
+    case "yearly": {
+      const [m, d] = (item.dateOfYear ?? "").split("-").map(Number);
+      return m && d ? `毎年 ${m} 月 ${d} 日` : "毎年";
+    }
+    case "daily":
+      return "毎日";
+    case "weekly":
+      return "毎週";
+    default:
+      return "都度";
+  }
+}
 
 export function RecurringTransactionCard() {
   const journalAccounts = useFinancialStore((s) => s.journalAccounts);
@@ -175,7 +186,7 @@ export function RecurringTransactionCard() {
           <ListItem
             key={item.id}
             primary={item.name}
-            secondary={`${frequencyLabel[item.frequency] ?? item.frequency} ・ ${accountName[item.debitAccountId] ?? item.debitAccountId} → ${accountName[item.creditAccountId] ?? item.creditAccountId}`}
+            secondary={`${scheduleText(item)} ・ ${accountName[item.debitAccountId] ?? item.debitAccountId} → ${accountName[item.creditAccountId] ?? item.creditAccountId}`}
             noDivider={index === regularJournalEntries.length - 1}
             trailing={
               <>
