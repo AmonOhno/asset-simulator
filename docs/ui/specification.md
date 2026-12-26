@@ -169,7 +169,7 @@ App (desktop/src/App.tsx)
 | `TopAppBar` | `TopAppBar.tsx` | `title`, `actions?`。MUI AppBar（primary）+ Toolbar |
 | `Fab` | `Fab.tsx` | `label`, `onClick`, `icon?`。MUI Fab（extended）。下部タブバーの上に固定表示 |
 | `List` / `ListItem` / `ListSubheader` / `ListEmpty` | `List.tsx` | `List`: `flat?`（Section 内で影なし）。`ListItem`: `primary`, `secondary?`, `trailing?`, `onClick?`（本文部分がタップ領域）, `noDivider?` |
-| `OverflowMenu` | `OverflowMenu.tsx` | `items: {label,onClick,destructive?}[]`, `label?`, `color?`。「⋮」ボタン＋ MUI Menu。クリックは親へ伝えない |
+| `OverflowMenu` | `OverflowMenu.tsx` | `items: {label,onClick,destructive?}[]`, `label?`, `color?`。「⋮」ボタン＋ MUI Menu。メニューは `Section` 等の `overflow: hidden` に切り取られないよう `document.body` 直下に描画し、下に収まらなければ上向きに開く。クリックは親へ伝えない |
 | `IconButton` | `IconButton.tsx` | `icon`, `label`（必須・aria-label）, `onClick?`, `color?`, `edge?` |
 | `Switch` | `Switch.tsx` | `checked`, `onChange`, `label`（aria-label）, `disabled?`。MUI Switch |
 | `Section` | `Section.tsx` | `title?`, `action?`, `children?`, `disablePadding?`。MUI Card（CardHeader + CardContent）相当の面 |
