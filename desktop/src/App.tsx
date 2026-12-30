@@ -21,6 +21,8 @@ type Tab = 'JournalDashboard' | 'transactions' | 'import' | 'export' | 'masters'
 
 function App() {
   const [activeTab, setActiveTab] = useState<Tab>('transactions');
+  // 取り込みの登録中は、結果を見逃さないよう画面の切り替えとログアウトを止める
+  const [isImportSaving, setIsImportSaving] = useState(false);
   const transactionGroupActive = activeTab === 'transactions' || activeTab === 'import' || activeTab === 'export' || activeTab === 'recurring';
   const fetchJournalAccounts = useFinancialStore((state) => state.fetchJournalAccounts);
   const fetchRegularJournalEntries = useFinancialStore((state) => state.fetchRegularJournalEntries);
@@ -94,7 +96,7 @@ function App() {
           </div>
         );
       case 'import':
-        return <JournalImport />;
+        return <JournalImport onSavingChange={setIsImportSaving} />;
       case 'export':
         return <JournalExport />;
       case 'JournalDashboard':
@@ -147,6 +149,7 @@ function App() {
         <h1 className="display-6">会計＆資産シミュレーター</h1>
       </header>
 
+      <fieldset disabled={isImportSaving}>
       <ul className="nav nav-tabs mb-3">
         <li className="nav-item dropdown">
           <div className="btn-group">
@@ -221,6 +224,7 @@ function App() {
           <button className={`nav-link ${activeTab === 'events' ? 'active' : ''}`} onClick={() => setActiveTab('events')}>イベント入力</button>
         </li>
       </ul>
+      </fieldset>
 
       <main>
         {renderContent()}
@@ -229,6 +233,7 @@ function App() {
       <footer className="mt-4 text-center text-muted">
         <button
           onClick={signOut} // ストアのsignOutを呼ぶだけ
+          disabled={isImportSaving}
           className="btn btn-outline-secondary custom-radius"
         >
           ログアウト

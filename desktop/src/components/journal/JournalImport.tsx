@@ -15,7 +15,12 @@ import {
 } from '@asset-simulator/shared';
 import type { ImportSide, JournalImportRow, PreparedJournalImport } from '@asset-simulator/shared';
 
-export const JournalImport: React.FC = () => {
+interface JournalImportProps {
+  /** 登録の送信中かどうか。結果を見逃したり二重に登録したりしないよう、呼び出し元は送信中に画面を切り替えないこと */
+  onSavingChange: (saving: boolean) => void;
+}
+
+export const JournalImport: React.FC<JournalImportProps> = ({ onSavingChange }) => {
   const journalAccounts = useFinancialStore((s) => s.journalAccounts);
   const fetchJournalAccounts = useFinancialStore((s) => s.fetchJournalAccounts);
   const importJournalEntries = useFinancialStore((s) => s.importJournalEntries);
@@ -61,6 +66,7 @@ export const JournalImport: React.FC = () => {
 
   const handleImport = async () => {
     setBusy('saving');
+    onSavingChange(true);
     setError('');
     try {
       const count = await importJournalEntries(toImportEntries(evaluations));
@@ -71,6 +77,7 @@ export const JournalImport: React.FC = () => {
     } catch (err) {
       setError(`登録に失敗しました。${describeJournalImportError(err)}`);
     } finally {
+      onSavingChange(false);
       setBusy(null);
     }
   };

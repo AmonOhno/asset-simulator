@@ -98,9 +98,29 @@ describe('parseJournalImportCsv', () => {
   });
 
   it('不正な行は理由を付けて残す', () => {
-    const [bad, shifted] = parseJournalImportCsv(`${HEADER}\n2026/2/30,,食費,現金,0\n2026/7/3,a,食費,現金,1,234`);
+    const [bad, shifted] = parseJournalImportCsv(`${HEADER}\n2026/2/30,,食費,現金,0\n2026/7/3,a,食費,現金,500,余分`);
     expect(bad.errors).toHaveLength(3);
     expect(shifted.errors[0]).toContain('列の数');
+  });
+});
+
+describe('引用符なしの桁区切り（1,234）による列ずれの検出', () => {
+  const errorsOf = (csv: string) => parseJournalImportCsv(csv)[0].errors.join();
+
+  it.each([
+    ['備考列がある', `${HEADER},備考\n2026/1/1,昼食,食費,現金,1,234`],
+    ['見出しが空の列がある', `${HEADER},\n2026/1/1,昼食,食費,現金,1,234`],
+    ['行末に余分なカンマがある', `${HEADER},備考\n2026/1/1,昼食,食費,現金,1,234,`],
+    ['100 万以上の金額', `${HEADER},備考,メモ\n2026/1/1,昼食,食費,現金,"¥1",234,567円`],
+    ['金額の次が摘要', '日付,借方科目,貸方科目,金額,摘要,備考\n2026/1/1,食費,現金,-1,234円,昼食'],
+  ])('%s: 誤った金額で登録せずエラーにする', (_, csv) => {
+    expect(errorsOf(csv)).toContain('桁区切り');
+  });
+
+  it('引用符で囲んだ金額や、数字でない備考・3 桁でない数字の備考はエラーにしない', () => {
+    expect(errorsOf(`${HEADER},備考\n2026/1/1,昼食,食費,現金,"1,234",567`)).toBe('');
+    expect(errorsOf(`${HEADER},備考\n2026/1/1,昼食,食費,現金,500,会社`)).toBe('');
+    expect(errorsOf(`${HEADER},備考\n2026/1/1,昼食,食費,現金,500,12`)).toBe('');
   });
 });
 

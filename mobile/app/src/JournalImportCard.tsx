@@ -19,6 +19,8 @@ import { useFeedback } from "@mobile-components/Feedback";
 interface JournalImportCardProps {
   /** 登録が完了したとき（一覧・集計の再取得とダイアログを閉じる処理は呼び出し元で行う） */
   onImported: () => void;
+  /** 登録の送信中かどうか。結果を見逃したり二重に登録したりしないよう、呼び出し元は送信中に閉じないこと */
+  onSavingChange: (saving: boolean) => void;
 }
 
 // Android では CSV の MIME タイプが端末・アプリによって異なるため、よく使われるものを並べる
@@ -27,7 +29,7 @@ const ACCEPT = ".csv,text/csv,text/comma-separated-values,application/csv,applic
 const noteStyle = { fontSize: 12, color: "var(--mui-palette-text-secondary)" } as const;
 const errorStyle = { fontSize: 13, color: "var(--mui-palette-error-main)" } as const;
 
-export function JournalImportCard({ onImported }: JournalImportCardProps) {
+export function JournalImportCard({ onImported, onSavingChange }: JournalImportCardProps) {
   const journalAccounts = useFinancialStore((s) => s.journalAccounts);
   const fetchJournalAccounts = useFinancialStore((s) => s.fetchJournalAccounts);
   const importJournalEntries = useFinancialStore((s) => s.importJournalEntries);
@@ -72,6 +74,7 @@ export function JournalImportCard({ onImported }: JournalImportCardProps) {
 
   const handleImport = async () => {
     setBusy("saving");
+    onSavingChange(true);
     setError("");
     try {
       const count = await importJournalEntries(toImportEntries(evaluations));
@@ -82,6 +85,7 @@ export function JournalImportCard({ onImported }: JournalImportCardProps) {
     } catch (err) {
       setError(`登録に失敗しました。${describeJournalImportError(err)}`);
     }
+    onSavingChange(false);
     setBusy(null);
   };
 

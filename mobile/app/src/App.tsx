@@ -108,6 +108,8 @@ function App() {
   const [editingEntry, setEditingEntry] = useState<CalendarJournalEntry | null>(null);
   const [entriesVersion, setEntriesVersion] = useState(0);
   const [isImportOpen, setIsImportOpen] = useState(false);
+  // 取り込みの登録中は、結果を見逃さないようダイアログを閉じさせない
+  const [isImportSaving, setIsImportSaving] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
 
   const [plStartDate, setPlStartDate] = useState(defaults.plStart);
@@ -321,8 +323,15 @@ function App() {
         <Dialog isOpen={isExportOpen} onClose={() => setIsExportOpen(false)} title="CSV出力">
           <JournalExportCard />
         </Dialog>
-        <Dialog isOpen={isImportOpen} onClose={() => setIsImportOpen(false)} title="CSV一括取り込み">
+        <Dialog
+          isOpen={isImportOpen}
+          onClose={() => {
+            if (!isImportSaving) setIsImportOpen(false);
+          }}
+          title={isImportSaving ? "登録中（閉じずにお待ちください）" : "CSV一括取り込み"}
+        >
           <JournalImportCard
+            onSavingChange={setIsImportSaving}
             onImported={() => {
               setEntriesVersion((v) => v + 1);
               setIsImportOpen(false);

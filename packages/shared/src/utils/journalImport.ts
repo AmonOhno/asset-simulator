@@ -84,6 +84,13 @@ export function parseImportAmount(value: string): number | null {
   return m[1] || m[2] ? -amount : amount;
 }
 
+/**
+ * 引用符なしの「1,234」が「1」と「234」の 2 列に分かれた形か。
+ * 余分な見出しがあると列数では検知できないため、金額の直後のセルの形で判定する。
+ */
+const looksSplitByThousands = (amountText: string, nextText: string): boolean =>
+  /^-?[¥\\]?-?\d{1,3}$/.test(normalizeText(amountText)) && /^\d{3}(\.\d+)?円?$/.test(normalizeText(nextText));
+
 /** テンプレート形式の CSV を行ごとに解釈する。ファイル全体が読めない場合は JournalImportFileError を投げる */
 export function parseJournalImportCsv(text: string): JournalImportRecord[] {
   let records;
@@ -110,13 +117,16 @@ export function parseJournalImportCsv(text: string): JournalImportRecord[] {
   }
 
   const columns = JOURNAL_IMPORT_HEADERS.map((h) => names.indexOf(h));
+  const amountIndex = names.indexOf('金額');
   return body.map(({ line, cells }) => {
     const [dateText, description, debitName, creditName, amountText] = columns.map((i) => (cells[i] ?? '').trim());
     const date = parseImportDate(dateText);
     const amount = parseImportAmount(amountText);
     const errors: string[] = [];
-    // 金額の「1,234」を引用符で囲まずに書くと列がずれ、誤った金額で登録されてしまうため弾く
-    if (cells.slice(names.length).some((c) => c.trim() !== '')) {
+    // カンマを含む値を引用符で囲まずに書くと列がずれ、誤った内容で登録されてしまうため弾く
+    if (looksSplitByThousands(amountText, cells[amountIndex + 1] ?? '')) {
+      errors.push('金額が桁区切りのカンマで分かれている可能性があります（1234 または "1,234" と書いてください）');
+    } else if (cells.slice(names.length).some((c) => c.trim() !== '')) {
       errors.push('列の数が見出しより多くなっています（カンマを含む値は " で囲んでください）');
     }
     if (!date) errors.push(dateText ? `日付「${dateText}」を読み取れません` : '日付がありません');
