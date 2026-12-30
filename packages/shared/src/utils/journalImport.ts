@@ -3,13 +3,13 @@
 
 import { JournalAccount, JournalEntry } from '../types/common';
 import type { FrequentEntrySource } from './frequentEntries';
-import { downloadCsv, parseCsv } from './csv';
+import { downloadCsv, parseCsv, stringifyCsv } from './csv';
 
 export const JOURNAL_IMPORT_HEADERS = ['日付', '摘要', '借方科目', '貸方科目', '金額'] as const;
 /** 1 回に取り込める最大行数 */
 export const JOURNAL_IMPORT_MAX_ROWS = 500;
-/** テンプレート CSV。Excel で文字化けしないよう BOM を付ける */
-export const JOURNAL_IMPORT_TEMPLATE = `\uFEFF${JOURNAL_IMPORT_HEADERS.join(',')}\r\n`;
+/** テンプレート CSV（見出し行のみ） */
+export const JOURNAL_IMPORT_TEMPLATE = stringifyCsv([[...JOURNAL_IMPORT_HEADERS]]);
 
 export const downloadJournalImportTemplate = () =>
   downloadCsv('journal_import_template.csv', JOURNAL_IMPORT_TEMPLATE);

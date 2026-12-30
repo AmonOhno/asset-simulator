@@ -97,6 +97,8 @@ alias は `client/vite.config.ts` で定義:
 | `journalEntries.ts` | `fetchCalendarJournalEntries`（カレンダー用VIEW取得）、`fetchFrequentEntrySets`（よく使う入力サジェスト集計）、`FREQUENT_ENTRY_LOOKBACK_COUNT` |
 | `reports.ts` | `fetchBalanceSheet` / `fetchProfitLoss`（BS/PL RPC 呼び出し） |
 | `journalImport.ts` | `prepareJournalImport`（CSV 読み込み＋科目推測・重複判定に使う仕訳の取得）、`describeJournalImportError` |
+| `journalExport.ts` | `exportJournalEntries` / `exportJournalAccounts`（取得して CSV として保存） |
+| `paging.ts` | `fetchAllPages`（max_rows を超えるデータの分割取得。queries 内部用） |
 
 ## shared/utils
 
@@ -108,7 +110,8 @@ alias は `client/vite.config.ts` で定義:
 | `recurrence.ts` | `isExecutionDate` / `getNextExecutionDate`（定期取引の実行日判定。daily/weekly/monthly/yearly/free に対応） |
 | `goals.ts` | `sumGoalActual` / `computeGoalProgress`（対象勘定科目の実績合計・達成率・残額の算出）、`isSameAccountSet`（対象科目セットの同一判定）、`formatGoalLabel`（目標の表示名生成） |
 | `supabaseError.ts` | `describeSupabaseError`（Supabase / PostgREST のエラーを利用者向けの原因説明に変換）、`isNetworkError`（通信断か否かの判定） |
-| `csv.ts` | `decodeCsv`（UTF-8 / Shift_JIS 判別）、`parseCsv`、`downloadCsv` |
+| `csv.ts` | `decodeCsv`（UTF-8 / Shift_JIS 判別）、`parseCsv`、`stringifyCsv`、`downloadCsv` |
+| `journalExport.ts` | `buildAccountsCsv` / `buildEntriesCsv`（CSV 出力の内容の組み立て） |
 | `journalImport.ts` | CSV 一括取り込みの行解釈・科目推測・重複判定（`parseJournalImportCsv` / `buildJournalImportRows` / `evaluateJournalImportRows` 等） |
 
 いずれも `packages/shared/src/index.ts` から named export され、`@asset-simulator/shared` としてインポート可能。`mobile/components/periodSelector.utils.ts` は `../../packages/shared/src/utils/period` を re-export するだけで、ロジックの実体は shared 側の一箇所に集約されている。

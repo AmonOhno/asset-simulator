@@ -11,6 +11,7 @@ import type { ProfitLossView, BalanceSheetView, CalendarJournalEntry } from "@as
 import "./App.css";
 import CalendarCard from "./CalendarCard";
 import TransactionEntryCard from "./TransactionEntryCard";
+import { JournalExportCard } from "./JournalExportCard";
 import { JournalImportCard } from "./JournalImportCard";
 import { RecurringTransactionCard } from "./RecurringTransactionCard";
 import { AccountMasterCard } from "./AccountMasterCard";
@@ -107,6 +108,7 @@ function App() {
   const [editingEntry, setEditingEntry] = useState<CalendarJournalEntry | null>(null);
   const [entriesVersion, setEntriesVersion] = useState(0);
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isExportOpen, setIsExportOpen] = useState(false);
 
   const [plStartDate, setPlStartDate] = useState(defaults.plStart);
   const [plEndDate, setPlEndDate] = useState(defaults.plEnd);
@@ -263,6 +265,7 @@ function App() {
               color="inherit"
               items={[
                 { label: "CSV一括取り込み", onClick: () => setIsImportOpen(true) },
+                { label: "CSV出力", onClick: () => setIsExportOpen(true) },
                 { label: "ログアウト", onClick: signOut },
               ]}
             />
@@ -314,6 +317,9 @@ function App() {
               }}
             />
           ) : null}
+        </Dialog>
+        <Dialog isOpen={isExportOpen} onClose={() => setIsExportOpen(false)} title="CSV出力">
+          <JournalExportCard />
         </Dialog>
         <Dialog isOpen={isImportOpen} onClose={() => setIsImportOpen(false)} title="CSV一括取り込み">
           <JournalImportCard

@@ -247,6 +247,13 @@ state に書き込む「取得系」アクションは `fetchXxx` 名で統一�
 |-----|-----------|---------|-------------|
 | `prepareJournalImport` | `(file, accounts) => Promise<{ rows, existing }>` | CSV を読み込み、直近 1000 件の仕訳から科目を推測した確認用の行（`rows`）と、CSV の日付範囲にある登録済み仕訳（`existing`、重複判定用）を返す。`journal_entries` は 500 件ずつ分割取得する | **例外を投げる**（取得失敗を「重複なし」と扱うと二重登録につながるため）。`describeJournalImportError` で利用者向け文言に変換する |
 
+### journalExport.ts
+
+| 関数 | シグネチャ | 処理概要 | エラー時挙動 |
+|-----|-----------|---------|-------------|
+| `exportJournalEntries` | `(startDate, endDate) => Promise<number>` | VIEW `v_journal_entries_for_calendar` を期間指定・日付昇順で全件（500 件ずつ分割）取得し、CSV として保存する。出力件数を返す | **例外を投げる**（途中までのファイルを正常な出力と誤解させないため） |
+| `exportJournalAccounts` | `() => Promise<number>` | `journal_accounts` を取得し、CSV として保存する。出力件数を返す | 同上 |
+
 ### reports.ts
 
 | 関数 | シグネチャ | 処理概要 | エラー時挙動 |

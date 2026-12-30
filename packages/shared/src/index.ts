@@ -1,7 +1,7 @@
 export * from './stores/authStore';
 export * from './stores/financialStore';
 export * from './stores/eventsStore';
-export { fetchCalendarJournalEntries, fetchFrequentEntrySets, fetchBalanceSheet, fetchProfitLoss, prepareJournalImport, describeJournalImportError } from './queries';
+export { fetchCalendarJournalEntries, fetchFrequentEntrySets, fetchBalanceSheet, fetchProfitLoss, prepareJournalImport, describeJournalImportError, exportJournalAccounts, exportJournalEntries } from './queries';
 export type { PreparedJournalImport } from './queries';
 export { toCamelCase, toSnakeCase } from './utils/caseConvert';
 export { formatDateLocal, todayLocalString, adjustWeekendDate } from './utils/dateUtils';

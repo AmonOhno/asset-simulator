@@ -65,6 +65,12 @@ export function parseCsv(text: string): CsvRecord[] {
   return records;
 }
 
+/** 行の配列を CSV にする。Excel で文字化けしないよう BOM を付け、改行は CRLF にする */
+export function stringifyCsv(rows: string[][]): string {
+  const escape = (cell: string) => (/[",\r\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell);
+  return `\uFEFF${rows.map((cells) => `${cells.map(escape).join(',')}\r\n`).join('')}`;
+}
+
 /** 文字列を CSV ファイルとしてブラウザにダウンロードさせる */
 export function downloadCsv(fileName: string, text: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));

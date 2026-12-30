@@ -8,33 +8,25 @@ import type { JournalImportRow } from '../utils/journalImport';
 import { describeSupabaseError } from '../utils/supabaseError';
 import { JournalAccount } from '../types/common';
 import { useAuthStore, supabase } from '../stores/authStore';
+import { fetchAllPages } from './paging';
 
 const SOURCE_COLUMNS = 'date, description, debit_account_id, credit_account_id, amount';
 /** 科目の推測に使う直近仕訳の件数 */
 const HISTORY_COUNT = 1000;
-/** PostgREST の max_rows（1000）で黙って切り捨てられないよう、それ未満で分割取得する */
-const PAGE_SIZE = 500;
 const MAX_FILE_BYTES = 1024 * 1024;
 
 async function fetchSources(
   userId: string,
   options: { startDate?: string; endDate?: string; limit?: number }
 ): Promise<FrequentEntrySource[]> {
-  const { startDate, endDate, limit = Infinity } = options;
-  const result: FrequentEntrySource[] = [];
-  while (result.length < limit) {
+  const { startDate, endDate, limit } = options;
+  const rows = await fetchAllPages((from, to) => {
     let query = supabase.from('journal_entries').select(SOURCE_COLUMNS).eq('user_id', userId);
     if (startDate) query = query.gte('date', startDate);
     if (endDate) query = query.lte('date', endDate);
-    const { data, error } = await query
-      .order('date', { ascending: false })
-      .order('id', { ascending: true })
-      .range(result.length, result.length + PAGE_SIZE - 1);
-    if (error) throw error;
-    result.push(...(toCamelCase(data || []) as FrequentEntrySource[]));
-    if (!data || data.length < PAGE_SIZE) break;
-  }
-  return result;
+    return query.order('date', { ascending: false }).order('id', { ascending: true }).range(from, to);
+  }, limit);
+  return toCamelCase(rows) as FrequentEntrySource[];
 }
 
 export interface PreparedJournalImport {

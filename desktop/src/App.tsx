@@ -6,6 +6,7 @@ import './App.css';
 
 import { JournalAccountManager } from './components/journal/JournalAccountManager';
 import { JournalEntryForm } from './components/journal/JournalEntryForm';
+import { JournalExport } from './components/journal/JournalExport';
 import { JournalImport } from './components/journal/JournalImport';
 import { MainCalendar } from './components/MainCalendar';
 import { JournalDashboard } from './components/journal/JournalDashboard';
@@ -16,11 +17,11 @@ import { EventScheduleForm } from './components/event/EventScheduleForm';
 import { EventScheduleManager } from './components/event/EventScheduleManager';
 import { useEventsStore } from '@asset-simulator/shared';
 
-type Tab = 'JournalDashboard' | 'transactions' | 'import' | 'masters' | 'recurring' | 'events';
+type Tab = 'JournalDashboard' | 'transactions' | 'import' | 'export' | 'masters' | 'recurring' | 'events';
 
 function App() {
   const [activeTab, setActiveTab] = useState<Tab>('transactions');
-  const transactionGroupActive = activeTab === 'transactions' || activeTab === 'import' || activeTab === 'recurring';
+  const transactionGroupActive = activeTab === 'transactions' || activeTab === 'import' || activeTab === 'export' || activeTab === 'recurring';
   const fetchJournalAccounts = useFinancialStore((state) => state.fetchJournalAccounts);
   const fetchRegularJournalEntries = useFinancialStore((state) => state.fetchRegularJournalEntries);
   const fetchEvents = useEventsStore((state) => state.fetchEvents);
@@ -94,6 +95,8 @@ function App() {
         );
       case 'import':
         return <JournalImport />;
+      case 'export':
+        return <JournalExport />;
       case 'JournalDashboard':
         return <JournalDashboard />;
       case 'recurring':
@@ -177,6 +180,14 @@ function App() {
                   onClick={() => setActiveTab('import')}
                 >
                   CSV一括取り込み
+                </button>
+              </li>
+              <li>
+                <button
+                  className={`dropdown-item ${activeTab === 'export' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('export')}
+                >
+                  CSV出力
                 </button>
               </li>
               <li>
