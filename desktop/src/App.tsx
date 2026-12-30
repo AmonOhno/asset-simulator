@@ -6,6 +6,7 @@ import './App.css';
 
 import { JournalAccountManager } from './components/journal/JournalAccountManager';
 import { JournalEntryForm } from './components/journal/JournalEntryForm';
+import { JournalImport } from './components/journal/JournalImport';
 import { MainCalendar } from './components/MainCalendar';
 import { JournalDashboard } from './components/journal/JournalDashboard';
 import { RecurringTransactionManager } from './components/journal/RecurringTransactionManager';
@@ -15,11 +16,11 @@ import { EventScheduleForm } from './components/event/EventScheduleForm';
 import { EventScheduleManager } from './components/event/EventScheduleManager';
 import { useEventsStore } from '@asset-simulator/shared';
 
-type Tab = 'JournalDashboard' | 'transactions' | 'masters' | 'recurring' | 'events';
+type Tab = 'JournalDashboard' | 'transactions' | 'import' | 'masters' | 'recurring' | 'events';
 
 function App() {
   const [activeTab, setActiveTab] = useState<Tab>('transactions');
-  const transactionGroupActive = activeTab === 'transactions' || activeTab === 'recurring';
+  const transactionGroupActive = activeTab === 'transactions' || activeTab === 'import' || activeTab === 'recurring';
   const fetchJournalAccounts = useFinancialStore((state) => state.fetchJournalAccounts);
   const fetchRegularJournalEntries = useFinancialStore((state) => state.fetchRegularJournalEntries);
   const fetchEvents = useEventsStore((state) => state.fetchEvents);
@@ -91,6 +92,8 @@ function App() {
             </div>
           </div>
         );
+      case 'import':
+        return <JournalImport />;
       case 'JournalDashboard':
         return <JournalDashboard />;
       case 'recurring':
@@ -166,6 +169,14 @@ function App() {
                   onClick={() => setActiveTab('transactions')}
                 >
                   取引入力
+                </button>
+              </li>
+              <li>
+                <button
+                  className={`dropdown-item ${activeTab === 'import' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('import')}
+                >
+                  CSV一括取り込み
                 </button>
               </li>
               <li>

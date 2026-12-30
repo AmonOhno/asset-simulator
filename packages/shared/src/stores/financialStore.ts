@@ -29,6 +29,7 @@ interface FinancialState {
   // CRUD Actions
   addJournalAccount: (account: Omit<JournalAccount, 'id'>) => Promise<void>;
   addJournalEntry: (entry: Omit<JournalEntry, 'id'>) => Promise<void>;
+  importJournalEntries: (entries: Array<Omit<JournalEntry, 'user_id'>>) => Promise<number>; // 一括登録（全件成功 or 全件取り消し）
   addRegularJournalEntry: (entry: Omit<RecurringTransaction, 'id'>) => Promise<void>;
   addGoal: (goal: Omit<Goal, 'id'>) => Promise<void>;
   updateJournalAccount: (account: JournalAccount) => Promise<void>;
@@ -243,6 +244,24 @@ const financialStore: StateCreator<FinancialState> = (set, get) => {
       if (error) throw error;
     } catch (error) {
       console.error("Failed to add journal entry:", error);
+    }
+  },
+
+  importJournalEntries: async (entries: Array<Omit<JournalEntry, 'user_id'>>): Promise<number> => {
+    const { userId } = useAuthStore.getState();
+
+    try {
+      // 0 件成功と区別できるよう、未ログインは黙って return せずエラーにする
+      if (!userId) throw new Error('ログインしていません。再ログインしてください。');
+      const { data, error } = await supabase.rpc('import_journal_entries', {
+        p_user_id: userId,
+        p_entries: toSnakeCase(entries),
+      });
+      if (error) throw error;
+      return data as number;
+    } catch (error) {
+      console.error("Failed to import journal entries:", error);
+      throw error;
     }
   },
 

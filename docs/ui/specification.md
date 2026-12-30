@@ -38,12 +38,13 @@ client/src/main.tsx
 | タブ ID | 表示名 | 内容 |
 |--------|-------|------|
 | `transactions` | 取引入力 | `JournalEntryForm` + `MainCalendar` |
+| `import` | CSV一括取り込み | `JournalImport` |
 | `JournalDashboard` | ダッシュボード | `JournalDashboard`（BS/PL） |
 | `recurring` | 定期取引 | `RecurringTransactionCard`（一覧・「期限到来分を実行」・FAB で追加ダイアログ。行タップで編集ダイアログ、行の「⋮」で編集／今すぐ実行／削除） |
 | `masters` | 勘定科目管理 | `JournalAccountManager` |
 | `events` | イベント入力 | `EventScheduleForm` + `EventScheduleManager` |
 
-`transactions` と `recurring` は同じドロップダウングループ（`transactionGroupActive`）に属し、ナビゲーションの見た目上は1つのボタン＋ドロップダウンとして表示される。
+`transactions` と `import` と `recurring` は同じドロップダウングループ（`transactionGroupActive`）に属し、ナビゲーションの見た目上は1つのボタン＋ドロップダウンとして表示される。
 
 ### 2.2 コンポーネントツリー
 
@@ -51,6 +52,7 @@ client/src/main.tsx
 App (desktop/src/App.tsx)
 ├─ [transactions] JournalEntryForm, MainCalendar
 │    └─ MainCalendar → JournalEntriesModal（仕訳編集モーダル）
+├─ [import] JournalImport
 ├─ [JournalDashboard] JournalDashboard
 │    └─ DateRangePicker（common/DateRangePicker.tsx）
 ├─ [recurring] RecurringTransactionManager
@@ -66,6 +68,7 @@ App (desktop/src/App.tsx)
 |---------------|---------|------|------------------------|
 | `App` | `src/App.tsx` | 認証状態監視・タブ切り替え・初回データ取得 | `fetchJournalAccounts`, `fetchRegularJournalEntries`, `fetchEvents` |
 | `JournalEntryForm` | `components/journal/JournalEntryForm.tsx` | 仕訳の新規登録フォーム。カードヘッダークリックで折りたたみ。「よく使う入力」サジェスト（直近仕訳の頻出セット）をタップするとフォームに反映。交通費の行き（摘要が「出発地〜目的地」などの経路）を入力すると、登録後に再取得したサジェストの先頭に「帰り」バッジ付きで帰り（目的地〜出発地・同じ科目/金額）を表示 | `addJournalEntry`（アクション）, `fetchFrequentEntrySets`（`@asset-simulator/shared` の純粋クエリ、直接 import）（`journalAccounts` を購読） |
+| `JournalImport` | `components/journal/JournalImport.tsx` | CSV 一括取り込み（テンプレートのダウンロード・ファイル選択・確認表での科目修正と登録対象の選択）。仕様は [4.1](#41-仕訳入力) を参照 | `importJournalEntries`, `fetchJournalAccounts`（アクション）, `prepareJournalImport`（純粋クエリ、直接 import） |
 | `MainCalendar` | `components/MainCalendar.tsx` | `react-calendar` による月間カレンダー。日別の仕訳・イベント表示、借方/貸方フィルタ、費用/収益サマリー | `fetchCalendarJournalEntries`（純粋クエリ、直接 import。月が変わるたびに再取得）, `updateJournalEntry`（アクション、編集モーダル保存時） |
 | `JournalEntriesModal` | `components/journal/JournalEntriesModal.tsx` | `MainCalendar` から開く仕訳編集モーダル（フィールド編集のみ、保存は呼び出し元） | なし（props 経由の callback） |
 | `JournalDashboard` | `components/journal/JournalDashboard.tsx` | BS/PL の表示。期間・基準日は `localStorage` に `userId` ごとに永続化 | `fetchBalanceSheet`, `fetchProfitLoss`（いずれも純粋クエリ、直接 import） |
@@ -88,7 +91,7 @@ App (desktop/src/App.tsx)
 エントリー: `mobile/app/src/App.tsx`。インラインスタイル（`CSSProperties`）ベースの UI で、マテリアルデザイン（MUI 準拠）の画面構成。
 
 **画面の骨組み**（全タブ共通）
-- 上部: `TopAppBar`（MUI AppBar color="primary"）。タイトルは現在のタブ名、右端の「⋮」メニューに「ログアウト」
+- 上部: `TopAppBar`（MUI AppBar color="primary"）。タイトルは現在のタブ名、右端の「⋮」メニューに「CSV一括取り込み」「ログアウト」
 - 中央: 各タブの内容。折りたたみカードではなく、`Section`（MUI Card 相当）や `List` を直接並べる。最大幅 600px で中央寄せ。タブ切り替え時は先頭にスクロールを戻す
 - 右下: `Fab`（MUI Fab extended）でその画面の主要な追加操作（取引タブ: 取引を追加〔選択中の日付〕／定期取引タブ: 定期取引を追加／勘定科目タブ: 勘定科目を追加）
 - 下部: `BottomNavigation`
@@ -139,6 +142,7 @@ App (desktop/src/App.tsx)
 | `LoginScreen` | `LoginScreen.tsx` | 未ログイン時のログイン画面（Supabase Auth UI） | なし（`useAuthStore` の `client` のみ） |
 | `CalendarCard` | `CalendarCard.tsx` | 月表示のカレンダー。日付タップで選択、ダブルタップで取引入力ダイアログを開く。選択日の取引一覧・編集/削除。勘定科目セレクト（初期値「すべて」）で取引を絞り込み（借方・貸方のどちらかが一致、日付セルのドット表示にも反映） | `fetchCalendarJournalEntries`（純粋クエリ、直接 import）, `deleteJournalEntry`（アクション）（`journalAccounts` を購読） |
 | `TransactionEntryCard` | `TransactionEntryCard.tsx` | 取引の新規登録／編集（`entry` props の有無でモード切替）。新規登録モードでは「よく使う入力」サジェスト（直近仕訳の頻出セット）を登録ボタンの下に表示し、タップで摘要・借方・貸方・金額をフォームに反映。登録のたびに再取得し、交通費の行き（摘要が「出発地〜目的地」などの経路）を登録すると先頭に「帰り」バッジ付きで帰り（目的地〜出発地・同じ科目/金額）を表示 | `addJournalEntry`, `updateJournalEntry`, `fetchJournalAccounts`（アクション、残高反映のため再取得）, `fetchFrequentEntrySets`（純粋クエリ、直接 import、新規モードのみ） |
+| `JournalImportCard` | `JournalImportCard.tsx` | CSV 一括取り込み。アプリバーの「⋮」から全画面ダイアログで開く。仕様は [4.1](#41-仕訳入力) を参照 | `importJournalEntries`, `fetchJournalAccounts`（アクション）, `prepareJournalImport`（純粋クエリ、直接 import） |
 | `ProfitLossStatementCard` | `ProfitLossStatementCard.tsx` | 収益・費用の科目別一覧と合計・当期純利益（`List`）。期間は画面上部の `PeriodSelector` に従う | なし（`rows` を props で受け取る） |
 | `BalanceSheetCard` | `BalanceSheetCard.tsx` | 資産・負債・純資産の明細サマリーリスト（基準日プリセット: 今日/今月末/先月末） | なし（`rows` は props） |
 | `RecurringTransactionCard` | `RecurringTransactionCard.tsx` | 定期取引の一覧（2 行目は「毎月 N 日 ・ 借方 → 貸方」を 1 行で省略表示）・追加／編集（同じダイアログ、行タップまたは「⋮」→編集）・実行・削除・期限到来分一括実行 | `addRegularJournalEntry`, `updateRegularJournalEntry`, `deleteRegularJournalEntry`, `executeRegularJournalEntry`, `executeDueRegularJournalEntries` |
@@ -192,6 +196,17 @@ App (desktop/src/App.tsx)
 | mobile `TransactionEntryCard` | `mobile/app/src/TransactionEntryCard.tsx` | 日付・摘要・借方勘定科目・貸方勘定科目（借方と異なること）・金額（0以外） | `validate()` が項目ごとに個別の `alert` を出す（例:「貸方勘定科目を選択してください（借方と異なる科目）」「金額を入力してください（0 以外）」） |
 
 desktop 版は借方・貸方が同一科目でも登録をブロックしない点がモバイル版と異なる。
+
+#### CSV 一括取り込み（desktop `JournalImport` / mobile `JournalImportCard`）
+
+判定ロジックは `packages/shared/src/utils/journalImport.ts` に一本化している。
+
+- **ファイル**: 見出し `日付,摘要,借方科目,貸方科目,金額` を持つ CSV（列の順序は任意、余分な列は無視）。UTF-8 / Shift_JIS、1MB・500 行まで。見出し不足・上限超過はファイル全体のエラー
+- **日付**: `YYYY-MM-DD` / `YYYY/M/D` / `YYYY.M.D` / `YYYY年M月D日` / `YYYYMMDD`。**金額**: 0 以外の数値（`1,234`・`¥1,234`・`1,234円`・負数・全角可）
+- **科目**: 登録済みの科目名と一致すればその科目。空欄・未登録・同名の科目が複数ある場合は、同じ摘要の直近仕訳で最も多い科目（同数なら新しい方）を推測し、その旨を表示する。推測できなければ画面で選択する
+- **登録できない行**: 日付・摘要・金額の不備（ファイルを直して選び直す）、科目が未選択、借方と貸方が同じ科目
+- **重複の可能性**: 登録済みの仕訳と日付・金額が同じで、口座（資産・負債）の科目が同じ側で一致する行。口座を含まない仕訳は借方・貸方とも一致した場合。警告を表示して初期状態で除外し、チェックを入れれば登録できる。同一ファイル内の同じ内容の行は別取引とみなし、警告しない
+- **登録**: チェックの入った行だけを 1 トランザクションで登録する
 
 ### 4.2 定期取引
 
