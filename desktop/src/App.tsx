@@ -6,6 +6,8 @@ import './App.css';
 
 import { JournalAccountManager } from './components/journal/JournalAccountManager';
 import { JournalEntryForm } from './components/journal/JournalEntryForm';
+import { JournalExport } from './components/journal/JournalExport';
+import { JournalImport } from './components/journal/JournalImport';
 import { MainCalendar } from './components/MainCalendar';
 import { JournalDashboard } from './components/journal/JournalDashboard';
 import { RecurringTransactionManager } from './components/journal/RecurringTransactionManager';
@@ -15,11 +17,13 @@ import { EventScheduleForm } from './components/event/EventScheduleForm';
 import { EventScheduleManager } from './components/event/EventScheduleManager';
 import { useEventsStore } from '@asset-simulator/shared';
 
-type Tab = 'JournalDashboard' | 'transactions' | 'masters' | 'recurring' | 'events';
+type Tab = 'JournalDashboard' | 'transactions' | 'import' | 'export' | 'masters' | 'recurring' | 'events';
 
 function App() {
   const [activeTab, setActiveTab] = useState<Tab>('transactions');
-  const transactionGroupActive = activeTab === 'transactions' || activeTab === 'recurring';
+  // 取り込みの登録中は、結果を見逃さないよう画面の切り替えとログアウトを止める
+  const [isImportSaving, setIsImportSaving] = useState(false);
+  const transactionGroupActive = activeTab === 'transactions' || activeTab === 'import' || activeTab === 'export' || activeTab === 'recurring';
   const fetchJournalAccounts = useFinancialStore((state) => state.fetchJournalAccounts);
   const fetchRegularJournalEntries = useFinancialStore((state) => state.fetchRegularJournalEntries);
   const fetchEvents = useEventsStore((state) => state.fetchEvents);
@@ -91,6 +95,10 @@ function App() {
             </div>
           </div>
         );
+      case 'import':
+        return <JournalImport onSavingChange={setIsImportSaving} />;
+      case 'export':
+        return <JournalExport />;
       case 'JournalDashboard':
         return <JournalDashboard />;
       case 'recurring':
@@ -141,6 +149,7 @@ function App() {
         <h1 className="display-6">会計＆資産シミュレーター</h1>
       </header>
 
+      <fieldset disabled={isImportSaving}>
       <ul className="nav nav-tabs mb-3">
         <li className="nav-item dropdown">
           <div className="btn-group">
@@ -166,6 +175,22 @@ function App() {
                   onClick={() => setActiveTab('transactions')}
                 >
                   取引入力
+                </button>
+              </li>
+              <li>
+                <button
+                  className={`dropdown-item ${activeTab === 'import' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('import')}
+                >
+                  CSV一括取り込み
+                </button>
+              </li>
+              <li>
+                <button
+                  className={`dropdown-item ${activeTab === 'export' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('export')}
+                >
+                  CSV出力
                 </button>
               </li>
               <li>
@@ -199,6 +224,7 @@ function App() {
           <button className={`nav-link ${activeTab === 'events' ? 'active' : ''}`} onClick={() => setActiveTab('events')}>イベント入力</button>
         </li>
       </ul>
+      </fieldset>
 
       <main>
         {renderContent()}
@@ -207,6 +233,7 @@ function App() {
       <footer className="mt-4 text-center text-muted">
         <button
           onClick={signOut} // ストアのsignOutを呼ぶだけ
+          disabled={isImportSaving}
           className="btn btn-outline-secondary custom-radius"
         >
           ログアウト

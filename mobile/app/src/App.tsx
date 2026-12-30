@@ -11,6 +11,8 @@ import type { ProfitLossView, BalanceSheetView, CalendarJournalEntry } from "@as
 import "./App.css";
 import CalendarCard from "./CalendarCard";
 import TransactionEntryCard from "./TransactionEntryCard";
+import { JournalExportCard } from "./JournalExportCard";
+import { JournalImportCard } from "./JournalImportCard";
 import { RecurringTransactionCard } from "./RecurringTransactionCard";
 import { AccountMasterCard } from "./AccountMasterCard";
 import { GoalCard } from "./GoalCard";
@@ -105,6 +107,10 @@ function App() {
   const [entryDialogDate, setEntryDialogDate] = useState<string | null>(null);
   const [editingEntry, setEditingEntry] = useState<CalendarJournalEntry | null>(null);
   const [entriesVersion, setEntriesVersion] = useState(0);
+  const [isImportOpen, setIsImportOpen] = useState(false);
+  // 取り込みの登録中は、結果を見逃さないようダイアログを閉じさせない
+  const [isImportSaving, setIsImportSaving] = useState(false);
+  const [isExportOpen, setIsExportOpen] = useState(false);
 
   const [plStartDate, setPlStartDate] = useState(defaults.plStart);
   const [plEndDate, setPlEndDate] = useState(defaults.plEnd);
@@ -255,7 +261,17 @@ function App() {
       <main style={{ display: "flex", flexDirection: "column", height: "100dvh", overflow: "hidden", background: "var(--mui-palette-background-default)", color: "var(--mui-palette-text-primary)" }}>
         <TopAppBar
           title={tabTitle[activeTab]}
-          actions={<OverflowMenu label="メニュー" color="inherit" items={[{ label: "ログアウト", onClick: signOut }]} />}
+          actions={
+            <OverflowMenu
+              label="メニュー"
+              color="inherit"
+              items={[
+                { label: "CSV一括取り込み", onClick: () => setIsImportOpen(true) },
+                { label: "CSV出力", onClick: () => setIsExportOpen(true) },
+                { label: "ログアウト", onClick: signOut },
+              ]}
+            />
+          }
         />
         {/* 下端は FAB と重ならないよう余白を取る */}
         <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", padding: "16px 16px 96px" }}>
@@ -303,6 +319,24 @@ function App() {
               }}
             />
           ) : null}
+        </Dialog>
+        <Dialog isOpen={isExportOpen} onClose={() => setIsExportOpen(false)} title="CSV出力">
+          <JournalExportCard />
+        </Dialog>
+        <Dialog
+          isOpen={isImportOpen}
+          onClose={() => {
+            if (!isImportSaving) setIsImportOpen(false);
+          }}
+          title={isImportSaving ? "登録中（閉じずにお待ちください）" : "CSV一括取り込み"}
+        >
+          <JournalImportCard
+            onSavingChange={setIsImportSaving}
+            onImported={() => {
+              setEntriesVersion((v) => v + 1);
+              setIsImportOpen(false);
+            }}
+          />
         </Dialog>
       </main>
     </FeedbackProvider>

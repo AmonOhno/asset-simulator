@@ -160,7 +160,8 @@ note right of journal_entries
   複式簿記の仕訳コアテーブル。
   借方・貸方の両勘定科目を持つ。
   新規作成は RPC
-  create_journal_entry 経由
+  create_journal_entry /
+  import_journal_entries 経由
   (残高更新も同時に行う)。
 end note
 

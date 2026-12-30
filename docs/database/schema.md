@@ -17,7 +17,7 @@ ER 図: [er_diagram.puml](er_diagram.puml)
 | id | string PK | `jacc_<uuid>` |
 | name | string | 勘定科目名 |
 | category | enum | Asset / Liability / Equity / Revenue / Expense |
-| balance | numeric | 残高（仕訳集計値。RPC `create_journal_entry` 実行時に更新） |
+| balance | numeric | 残高（仕訳集計値。RPC `create_journal_entry` / `import_journal_entries` 実行時に更新） |
 | show_in_entry | boolean | 取引入力（仕訳・定期取引）の勘定科目の選択肢に表示するか（既定値 `true`）。`false` の科目は選択肢から外れる（編集中の取引で選択済みの場合は表示）。集計・既存仕訳には影響しない。旧 `include_in_summary`（貸借対照表サマリーに含めるか）を改名したもの |
 | user_id | string FK→auth.users | — |
 | created_at | timestamp | — |
@@ -45,7 +45,7 @@ ER 図: [er_diagram.puml](er_diagram.puml)
 | created_at | timestamp | — |
 | updated_at | timestamp | — |
 
-新規作成は RPC `create_journal_entry(entry_data jsonb, update_balances boolean)` 経由（残高更新をあわせて行うため）。更新・削除は PostgREST 直接。
+新規作成は RPC `create_journal_entry(entry_data jsonb, update_balances boolean)` 経由（残高更新をあわせて行うため）。CSV 一括取り込みは RPC `import_journal_entries(p_user_id uuid, p_entries jsonb)` 経由。更新・削除は PostgREST 直接。
 
 ---
 
@@ -185,6 +185,7 @@ MyOS からの読み取り専用連携用。詳細は [`docs/api/myos_integratio
 | 関数 | 引数 | 戻り値 | 用途 |
 |-----|------|-------|------|
 | `create_journal_entry` | `entry_data jsonb`, `update_balances boolean` | 作成された仕訳行 | 仕訳作成＋勘定科目残高更新 |
+| `import_journal_entries` | `p_user_id uuid`, `p_entries jsonb` | 登録件数 | 複数仕訳の一括作成＋残高更新（全件成功または全件取り消し） |
 | `fn_balance_sheet` | `p_user_id`, `p_end_date` | `user_id, account_id, category, name, sum_amount` の行集合 | 貸借対照表の勘定科目別集計 |
 | `fn_profit_loss` | `p_user_id`, `p_start_date`, `p_end_date` | 同上 | 損益計算書の勘定科目別集計 |
 

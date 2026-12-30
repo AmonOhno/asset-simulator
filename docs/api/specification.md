@@ -69,7 +69,7 @@
 | `goals` | select | `fetchGoals`（financialStore アクション。`goal_accounts(account_id)` をネスト取得） | `user_id = :userId` | `created_at` 昇順 |
 | `goals` | delete | `deleteGoal` | `id`, `user_id` | — |
 
-新規仕訳エントリーの作成（`journal_entries` への insert）は PostgREST 直接ではなく **RPC `create_journal_entry`** を経由する（残高更新をアトミックに行うため）。
+新規仕訳エントリーの作成（`journal_entries` への insert）は PostgREST 直接ではなく **RPC `create_journal_entry`**（1 件）または **RPC `import_journal_entries`**（CSV 一括取り込み）を経由する（残高更新をアトミックに行うため）。
 
 支出目標の保存（`goals` の insert/update と `goal_accounts` の入れ替え）も同様に **RPC `save_goal`** を経由する（2 テーブルの書き込みが分離しないようにするため）。削除は `goals` の delete のみで、`goal_accounts` は FK の ON DELETE CASCADE で消える。逆に勘定科目の削除で対象科目が 0 件になった目標は、トリガー `trg_goal_accounts_delete_orphan_goals` が削除する。
 
@@ -109,6 +109,17 @@
     update_balances: true,
   });
   ```
+
+### `import_journal_entries(p_user_id, p_entries)`
+
+複数の仕訳を 1 トランザクションで登録し、借方・貸方の勘定科目の残高もあわせて更新する。1 件でも失敗すれば全件取り消される。
+
+- **引数**:
+  - `p_user_id: string`
+  - `p_entries`: `[{ id, date, description, debit_account_id, credit_account_id, amount }, ...]`（1 件以上。空の場合・勘定科目が欠けた行がある場合は例外を送出）
+- **戻り値**: 登録件数（integer）
+- **呼び出し元**: `financialStore.importJournalEntries`
+- `id` はファイル読み込み時にクライアントで発行する。応答を受け取れずに再送した場合も主キー重複（`23505`）になり、二重登録されない
 
 ### `save_goal(p_user_id, p_goal_id, p_name, p_period, p_amount, p_account_ids)`
 
@@ -184,6 +195,7 @@ state に書き込む「取得系」アクションは `fetchXxx` 名で統一�
 | `fetchRegularJournalEntries` | `() => Promise<RecurringTransaction[]>` | `regular_journal_entries` を取得し state に反映 | `console.error` して現在の state を返す |
 | `addJournalAccount` | `(account: Omit<JournalAccount,'id'>) => Promise<void>` | `jacc_` ID 発行 → insert（`name`/`category`/`show_in_entry`）→ state に追加 | `console.error`（呼び出し元には伝播しない） |
 | `addJournalEntry` | `(entry: Omit<JournalEntry,'id'>) => Promise<void>` | `je_` ID 発行 → RPC `create_journal_entry` | 同上 |
+| `importJournalEntries` | `(entries: Omit<JournalEntry,'user_id'>[]) => Promise<number>` | RPC `import_journal_entries` で一括登録し、登録件数を返す | `console.error` した上で **再 throw**（未ログイン時も throw） |
 | `addRegularJournalEntry` | `(entry: Omit<RecurringTransaction,'id'>) => Promise<void>` | `reg_` ID 発行 → `toSnakeCase` → insert → state に追加 | 同上 |
 | `updateJournalAccount` | `(account: JournalAccount) => Promise<void>` | `name`/`category`/`show_in_entry` を update → state を置換 | 同上 |
 | `updateJournalEntry` | `(entry: JournalEntry) => Promise<void>` | 全フィールド update（`amount` は `parseFloat`）。`journalEntries` state は持たないため state 更新なし | 同上 |
@@ -228,6 +240,19 @@ state に書き込む「取得系」アクションは `fetchXxx` 名で統一�
 |-----|-----------|---------|-------------|
 | `fetchCalendarJournalEntries` | `(startDate, endDate) => Promise<CalendarJournalEntry[]>` | VIEW `v_journal_entries_for_calendar` を期間指定で取得 | `console.error` して `[]` を返す |
 | `fetchFrequentEntrySets` | `(limit?) => Promise<FrequentEntrySet[]>` | `journal_entries` の直近200件（`FREQUENT_ENTRY_LOOKBACK_COUNT`）から（摘要・借方・貸方・金額）の組み合わせを `aggregateFrequentEntrySets`（`utils/frequentEntries.ts`）で集計し、出現回数順に上位 `limit` 件（デフォルト5）を返す。さらに摘要が経路（出発地〜目的地）の仕訳のうち、逆向きの経路がまだ入力されていないもの（交通費の行き）について、帰りのセット（同じ借方・貸方・金額、`isReturnTrip: true`、最大2件、新しい行きから順）を `findPendingReturnTrips` で生成して先頭に追加する（`buildEntrySuggestions`）。摘要・勘定科目名の揺れを想定し、勘定科目では絞り込まず摘要だけで広く判定する（判定ルールは `parseRoute` / `normalizePlace` を参照） | `console.error` して `[]` を返す |
+
+### journalImport.ts
+
+| 関数 | シグネチャ | 処理概要 | エラー時挙動 |
+|-----|-----------|---------|-------------|
+| `prepareJournalImport` | `(file, accounts) => Promise<{ rows, existing }>` | CSV を読み込み、直近 1000 件の仕訳から科目を推測した確認用の行（`rows`）と、CSV の日付範囲にある登録済み仕訳（`existing`、重複判定用）を返す。`journal_entries` は 500 件ずつ分割取得する | **例外を投げる**（取得失敗を「重複なし」と扱うと二重登録につながるため）。`describeJournalImportError` で利用者向け文言に変換する |
+
+### journalExport.ts
+
+| 関数 | シグネチャ | 処理概要 | エラー時挙動 |
+|-----|-----------|---------|-------------|
+| `exportJournalEntries` | `(startDate, endDate) => Promise<number>` | VIEW `v_journal_entries_for_calendar` を期間指定・日付昇順で全件（500 件ずつ分割）取得し、CSV として保存する。出力件数を返す | **例外を投げる**（途中までのファイルを正常な出力と誤解させないため） |
+| `exportJournalAccounts` | `() => Promise<number>` | `journal_accounts` を取得し、CSV として保存する。出力件数を返す | 同上 |
 
 ### reports.ts
 
